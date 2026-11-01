@@ -1,10 +1,13 @@
 /**
- * 화면 공통 문구(헤더·탭·배너·설정·국가 요약·관심 자산)의 다국어 사전.
- *
- * 데모 범위: 공통 UI 문구만 5개 언어로 번역한다. 각 탭의 분석 본문(mock 데이터 문장)은 한국어 원문이며,
- * 실제 서비스에서는 생성 단계에서 언어별로 만들고 용어집으로 검수한다(design.md "다국어").
+ * 화면 공통 문구 및 탭별 UI 라벨·설명·표 머리글·상태 배지의 5개 언어 사전.
  */
 import type { TabId } from '../components/ui'
+import type { Direction } from '../lib/finance'
+import type { Bias } from '../lib/global'
+import type { ImpactLabel } from '../lib/policy'
+import type { AssetClass } from './markets'
+import type { AlertLevel, Move, SignalLevel, SourceStatus, Trend, Verdict } from './mock'
+import type { PolicyVerdict } from './policy'
 
 export type Lang = 'ko' | 'en' | 'ja' | 'zh' | 'tr'
 
@@ -17,12 +20,17 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
 ]
 
 const ko = {
+  'brand.sub': '매크로 인텔리전스',
   tagline: '경제지표와 뉴스를 6개 전문 AI가 교차검증해 기준금리·환율을 확률 시나리오로 보여줍니다.',
   'banner.title': '데모 버전',
   'banner.body': '화면의 모든 수치는 예시(Mock) 데이터이며 실제 경제 전망이나 투자 권유가 아닙니다.',
   'footer.demo': 'Macro Intelligence 데모 · 모두의 AI 실험실 프로젝트 최종 결과물의 화면 시안입니다. 실제 데이터 연동 전 단계입니다.',
   'footer.disclaimer': '이 화면의 정보는 투자 권유가 아니며, 투자 판단과 그 책임은 이용자에게 있습니다.',
   'asof.base': '기준',
+  'asof.vintage': 'vintage',
+  'tab.prev': '이전 탭 보기',
+  'tab.next': '다음 탭 보기',
+  'tab.nav': '탭 메뉴',
   'tab.dashboard': '대시보드',
   'tab.global': '전세계 전망·리포트',
   'rep.print': 'PDF로 저장',
@@ -52,11 +60,13 @@ const ko = {
   'cs.stress': '경기 스트레스',
   'cs.rateGap': '기준 국가 대비 금리차',
   'cs.fx': '기준 통화 대비 1개월',
-  'cs.detailNote': '아래 모든 탭이 이 국가 조합의 예시(Mock) 데이터로 바뀝니다. 직업군·가계 행동 문장은 한국 원문 템플릿에 해당 국가 수치를 넣은 것입니다.',
-  'cs.bodyNote': '분석 본문은 데모에서 한국어 원문으로 표시됩니다.',
+  'cs.detailNote': '아래 모든 탭이 이 국가 조합의 예시(Mock) 데이터로 바뀝니다.',
+  'cs.bodyNote': '선택한 언어로 모든 탭과 분석 본문이 번역되어 표시됩니다.',
   'level.stable': '안정',
   'level.watch': '주의',
   'level.warning': '경보',
+  'level.info': '참고',
+  'level.danger': '위험',
   'wl.toggle': '관심 자산 추가',
   'wl.close': '닫기',
   'wl.title': '내 관심 자산',
@@ -75,12 +85,17 @@ export type I18nKey = keyof typeof ko
 type Dict = Record<I18nKey, string>
 
 const en: Dict = {
+  'brand.sub': 'AI Macro & Rate Outlook',
   tagline: 'Six specialist AI agents cross-check indicators and news to show policy rates and FX as probability scenarios.',
   'banner.title': 'Demo',
   'banner.body': 'All figures are sample (mock) data. This is not an economic forecast or investment advice.',
   'footer.demo': 'Macro Intelligence demo · a UI preview of the final deliverable, before live data integration.',
   'footer.disclaimer': 'Nothing here is investment advice. Investment decisions and their consequences are your own.',
   'asof.base': 'As of',
+  'asof.vintage': 'vintage',
+  'tab.prev': 'Previous tabs',
+  'tab.next': 'Next tabs',
+  'tab.nav': 'Tabs',
   'tab.dashboard': 'Dashboard',
   'tab.global': 'Global outlook',
   'rep.print': 'Save as PDF',
@@ -110,11 +125,13 @@ const en: Dict = {
   'cs.stress': 'Economic stress',
   'cs.rateGap': 'Rate gap vs benchmark',
   'cs.fx': '1M vs benchmark currency',
-  'cs.detailNote': 'Every tab below now uses sample (mock) data for this country pair. Occupation and household texts reuse the Korean template with this country’s figures.',
-  'cs.bodyNote': 'Analysis text is shown in the Korean original in this demo.',
+  'cs.detailNote': 'Every tab below now uses sample (mock) data for this country pair.',
+  'cs.bodyNote': 'All tabs and analysis texts are displayed in English.',
   'level.stable': 'Stable',
   'level.watch': 'Watch',
   'level.warning': 'Warning',
+  'level.info': 'Info',
+  'level.danger': 'High Risk',
   'wl.toggle': 'Add to watchlist',
   'wl.close': 'Close',
   'wl.title': 'My watchlist',
@@ -130,12 +147,17 @@ const en: Dict = {
 }
 
 const ja: Dict = {
+  'brand.sub': 'AIマクロ経済・金利予測',
   tagline: '6つの専門AIが経済指標とニュースを相互検証し、政策金利・為替を確率シナリオで示します。',
   'banner.title': 'デモ版',
   'banner.body': '表示される数値はすべてサンプル(Mock)データであり、実際の経済見通しや投資勧誘ではありません。',
   'footer.demo': 'Macro Intelligence デモ・実データ連携前の最終成果物の画面イメージです。',
   'footer.disclaimer': '本画面の情報は投資勧誘ではありません。投資判断と責任は利用者にあります。',
   'asof.base': '基準',
+  'asof.vintage': 'vintage',
+  'tab.prev': '前のタブ',
+  'tab.next': '次のタブ',
+  'tab.nav': 'タブ',
   'tab.dashboard': 'ダッシュボード',
   'tab.global': '世界経済見通し',
   'rep.print': 'PDFで保存',
@@ -165,11 +187,13 @@ const ja: Dict = {
   'cs.stress': '景気ストレス',
   'cs.rateGap': '基準国との金利差',
   'cs.fx': '基準通貨比 1か月',
-  'cs.detailNote': '以下のすべてのタブがこの国の組み合わせのサンプル(Mock)データに切り替わります。職業・家計行動の文章は韓国の原文テンプレートに当該国の数値を入れたものです。',
-  'cs.bodyNote': '分析本文はデモでは韓国語の原文で表示されます。',
+  'cs.detailNote': '以下のすべてのタブがこの国の組み合わせのサンプル(Mock)データに切り替わります。',
+  'cs.bodyNote': 'すべてのタブと分析本文が日本語で表示されます。',
   'level.stable': '安定',
   'level.watch': '注意',
   'level.warning': '警報',
+  'level.info': '参考',
+  'level.danger': '危険',
   'wl.toggle': 'ウォッチリストに追加',
   'wl.close': '閉じる',
   'wl.title': 'マイ・ウォッチリスト',
@@ -185,12 +209,17 @@ const ja: Dict = {
 }
 
 const zh: Dict = {
+  'brand.sub': 'AI宏观经济与利率展望',
   tagline: '6个专业AI交叉验证经济指标与新闻，以概率情景呈现政策利率与汇率。',
   'banner.title': '演示版',
   'banner.body': '页面中的所有数字均为示例(Mock)数据，并非真实经济预测或投资建议。',
   'footer.demo': 'Macro Intelligence 演示 · 接入真实数据前的最终成果界面预览。',
   'footer.disclaimer': '本页面信息不构成投资建议，投资决策及其后果由用户自行承担。',
   'asof.base': '基准',
+  'asof.vintage': 'vintage',
+  'tab.prev': '上一个标签',
+  'tab.next': '下一个标签',
+  'tab.nav': '标签页',
   'tab.dashboard': '仪表板',
   'tab.global': '全球展望',
   'rep.print': '保存为PDF',
@@ -220,11 +249,13 @@ const zh: Dict = {
   'cs.stress': '经济压力',
   'cs.rateGap': '与基准国利差',
   'cs.fx': '相对基准货币 1个月',
-  'cs.detailNote': '以下所有标签页都会切换为该国家组合的示例(Mock)数据。职业与家庭行为文字为韩国原文模板加入该国数字。',
-  'cs.bodyNote': '演示中的分析正文以韩语原文显示。',
+  'cs.detailNote': '以下所有标签页都会切换为该国家组合的示例(Mock)数据。',
+  'cs.bodyNote': '所有标签页和分析正文均以简体中文显示。',
   'level.stable': '稳定',
   'level.watch': '关注',
   'level.warning': '警报',
+  'level.info': '参考',
+  'level.danger': '高危',
   'wl.toggle': '添加关注资产',
   'wl.close': '关闭',
   'wl.title': '我的关注资产',
@@ -240,12 +271,17 @@ const zh: Dict = {
 }
 
 const tr: Dict = {
+  'brand.sub': 'YZ Makroekonomi ve Faiz Görünümü',
   tagline: 'Altı uzman yapay zekâ göstergeleri ve haberleri çapraz kontrol ederek politika faizi ve kuru olasılık senaryolarıyla gösterir.',
   'banner.title': 'Demo',
   'banner.body': 'Tüm rakamlar örnek (mock) veridir; ekonomik tahmin veya yatırım tavsiyesi değildir.',
   'footer.demo': 'Macro Intelligence demosu · canlı veri bağlantısından önceki nihai ürünün ekran önizlemesi.',
   'footer.disclaimer': 'Buradaki bilgiler yatırım tavsiyesi değildir. Yatırım kararları ve sorumluluğu kullanıcıya aittir.',
   'asof.base': 'Tarih',
+  'asof.vintage': 'vintage',
+  'tab.prev': 'Önceki sekmeler',
+  'tab.next': 'Sonraki sekmeler',
+  'tab.nav': 'Sekmeler',
   'tab.dashboard': 'Panel',
   'tab.global': 'Küresel görünüm',
   'rep.print': 'PDF olarak kaydet',
@@ -275,11 +311,13 @@ const tr: Dict = {
   'cs.stress': 'Ekonomik stres',
   'cs.rateGap': 'Referansa göre faiz farkı',
   'cs.fx': 'Referans paraya göre 1 ay',
-  'cs.detailNote': 'Aşağıdaki tüm sekmeler bu ülke çifti için örnek (mock) veriye geçer. Meslek ve hane davranışı metinleri, Kore şablonuna bu ülkenin rakamları eklenerek oluşturulmuştur.',
-  'cs.bodyNote': 'Analiz metinleri demoda Korece aslıyla gösterilir.',
+  'cs.detailNote': 'Aşağıdaki tüm sekmeler bu ülke çifti için örnek (mock) veriye geçer.',
+  'cs.bodyNote': 'Tüm sekmeler ve analiz metinleri Türkçe olarak gösterilir.',
   'level.stable': 'İstikrarlı',
   'level.watch': 'Dikkat',
   'level.warning': 'Uyarı',
+  'level.info': 'Bilgi',
+  'level.danger': 'Yüksek Risk',
   'wl.toggle': 'İzleme listesine ekle',
   'wl.close': 'Kapat',
   'wl.title': 'İzleme listem',
@@ -306,4 +344,135 @@ export function tabKey(id: TabId): I18nKey {
 
 export function isLang(value: unknown): value is Lang {
   return typeof value === 'string' && LANGS.some((l) => l.id === value)
+}
+
+export function pick<T>(lang: Lang, map: Record<Lang, T>): T {
+  return map[lang] ?? map.ko
+}
+
+export function directionLabel(dir: Direction, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<Direction, string>> = {
+    ko: { HAWKISH: '긴축', NEUTRAL: '중립', DOVISH: '완화' },
+    en: { HAWKISH: 'Hawkish', NEUTRAL: 'Neutral', DOVISH: 'Dovish' },
+    ja: { HAWKISH: 'タカ派', NEUTRAL: '中立', DOVISH: 'ハト派' },
+    zh: { HAWKISH: '鹰派', NEUTRAL: '中性', DOVISH: '鸽派' },
+    tr: { HAWKISH: 'Şahin', NEUTRAL: 'Nötr', DOVISH: 'Güvercin' },
+  }
+  return map[lang][dir]
+}
+
+export function levelLabel(level: AlertLevel | SignalLevel, lang: Lang = 'ko'): string {
+  return translate(lang, `level.${level}`)
+}
+
+export function trendLabel(trend: Trend, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<Trend, string>> = {
+    ko: { ACCELERATING: '가속', STABLE: '횡보', DECELERATING: '둔화' },
+    en: { ACCELERATING: 'Accelerating', STABLE: 'Stable', DECELERATING: 'Decelerating' },
+    ja: { ACCELERATING: '加速', STABLE: '横ばい', DECELERATING: '減速' },
+    zh: { ACCELERATING: '加速', STABLE: '持平', DECELERATING: '放缓' },
+    tr: { ACCELERATING: 'Hızlanan', STABLE: 'Yatay', DECELERATING: 'Yavaşlayan' },
+  }
+  return map[lang][trend]
+}
+
+export function verdictLabel(verdict: Verdict, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<Verdict, string>> = {
+    ko: { CONSISTENT: '일치', PARTIAL: '부분 일치', CONFLICT: '불일치' },
+    en: { CONSISTENT: 'Consistent', PARTIAL: 'Partial', CONFLICT: 'Conflict' },
+    ja: { CONSISTENT: '一致', PARTIAL: '一部一致', CONFLICT: '不一致' },
+    zh: { CONSISTENT: '一致', PARTIAL: '部分一致', CONFLICT: '冲突' },
+    tr: { CONSISTENT: 'Tutarlı', PARTIAL: 'Kısmen Tutarlı', CONFLICT: 'Çelişkili' },
+  }
+  return map[lang][verdict]
+}
+
+export function policyVerdictLabel(v: PolicyVerdict, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<PolicyVerdict, string>> = {
+    ko: { effective: '효과 있음', 'needs-fix': '보완 필요', backfire: '역효과 우려' },
+    en: { effective: 'Effective', 'needs-fix': 'Needs Adjustment', backfire: 'Backfire Risk' },
+    ja: { effective: '効果あり', 'needs-fix': '改善必要', backfire: '逆効果懸念' },
+    zh: { effective: '有效', 'needs-fix': '需完善', backfire: '反作用风险' },
+    tr: { effective: 'Etkili', 'needs-fix': 'Revizyon Gerekli', backfire: 'Ters Etki Riski' },
+  }
+  return map[lang][v]
+}
+
+export function impactLabelText(l: ImpactLabel, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<ImpactLabel, string>> = {
+    ko: { favorable: '유리', neutral: '중립', unfavorable: '불리' },
+    en: { favorable: 'Favorable', neutral: 'Neutral', unfavorable: 'Unfavorable' },
+    ja: { favorable: '有利', neutral: '中立', unfavorable: '不利' },
+    zh: { favorable: '有利', neutral: '中性', unfavorable: '不利' },
+    tr: { favorable: 'Olumlu', neutral: 'Nötr', unfavorable: 'Olumsuz' },
+  }
+  return map[lang][l]
+}
+
+export function biasLabel(b: Bias, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<Bias, string>> = {
+    ko: { tightening: '긴축 쪽', neutral: '중립', easing: '완화 쪽' },
+    en: { tightening: 'Tightening bias', neutral: 'Neutral', easing: 'Easing bias' },
+    ja: { tightening: '引締め寄り', neutral: '中立', easing: '緩和寄り' },
+    zh: { tightening: '偏紧缩', neutral: '中性', easing: '偏宽松' },
+    tr: { tightening: 'Sıkılaşma eğilimi', neutral: 'Nötr', easing: 'Gevşeme eğilimi' },
+  }
+  return map[lang][b]
+}
+
+export function assetClassLabel(c: AssetClass, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<AssetClass, string>> = {
+    ko: { equity: '주식', crypto: '코인', commodity: '원자재' },
+    en: { equity: 'Equities', crypto: 'Crypto', commodity: 'Commodities' },
+    ja: { equity: '株式', crypto: '暗号資産', commodity: 'コモディティ' },
+    zh: { equity: '股票', crypto: '加密货币', commodity: '大宗商品' },
+    tr: { equity: 'Hisse', crypto: 'Kripto', commodity: 'Emtia' },
+  }
+  return map[lang][c]
+}
+
+export function sensitivityLabel(m: Move, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<Move, string>> = {
+    ko: { up: '같은 방향', down: '반대 방향', flat: '영향 작음' },
+    en: { up: 'Same direction', down: 'Inverse', flat: 'Low sensitivity' },
+    ja: { up: '同方向', down: '逆方向', flat: '影響小' },
+    zh: { up: '同向', down: '反向', flat: '影响较小' },
+    tr: { up: 'Aynı yön', down: 'Ters yön', flat: 'Düşük etki' },
+  }
+  return map[lang][m]
+}
+
+export function sourceStatusLabel(s: SourceStatus, lang: Lang = 'ko'): string {
+  const map: Record<Lang, Record<SourceStatus, string>> = {
+    ko: { ok: '정상', delayed: '지연', planned: '예정' },
+    en: { ok: 'OK', delayed: 'Delayed', planned: 'Planned' },
+    ja: { ok: '正常', delayed: '遅延', planned: '予定' },
+    zh: { ok: '正常', delayed: '延迟', planned: '计划中' },
+    tr: { ok: 'Normal', delayed: 'Gecikmeli', planned: 'Planlanan' },
+  }
+  return map[lang][s]
+}
+
+export function pressureLabelText(p: number, lang: Lang = 'ko'): string {
+  const idx = p <= -0.3 ? 0 : p <= -0.1 ? 1 : p < -0.02 ? 2 : p <= 0.02 ? 3 : p < 0.1 ? 4 : p < 0.3 ? 5 : 6
+  const map: Record<Lang, readonly string[]> = {
+    ko: ['완화 압력 강함', '완화 우위', '약한 완화 우위', '중립', '약한 긴축 우위', '긴축 우위', '긴축 압력 강함'],
+    en: ['Strong Easing Pressure', 'Easing Tilt', 'Mild Easing Tilt', 'Neutral', 'Mild Tightening Tilt', 'Tightening Tilt', 'Strong Tightening Pressure'],
+    ja: ['強い緩和圧力', '緩和優位', 'やや緩和優位', '中立', 'やや引締め優位', '引締め優位', '強い引締め圧力'],
+    zh: ['强宽松压力', '宽松占优', '轻微宽松占优', '中性', '轻微紧缩占优', '紧缩占优', '强紧缩压力'],
+    tr: ['Güçlü Gevşeme Baskısı', 'Gevşeme Eğilimi', 'Hafif Gevşeme Eğilimi', 'Nötr', 'Hafif Sıkılaşma Eğilimi', 'Sıkılaşma Eğilimi', 'Güçlü Sıkılaşma Baskısı'],
+  }
+  return map[lang][idx]
+}
+
+export function stanceLabelText(index: number, lang: Lang = 'ko'): string {
+  const k = index >= 0.1 ? 'easing' : index <= -0.1 ? 'tightening' : 'mixed'
+  const map: Record<Lang, Record<typeof k, string>> = {
+    ko: { easing: '전세계 완화 쪽', tightening: '전세계 긴축 쪽', mixed: '방향 탐색 (국가별 엇갈림)' },
+    en: { easing: 'Global Easing Tilt', tightening: 'Global Tightening Tilt', mixed: 'Mixed / Divergent Across Economies' },
+    ja: { easing: '世界的に緩和寄り', tightening: '世界的に引締め寄り', mixed: '方向感模索（国ごとに交錯）' },
+    zh: { easing: '全球偏向宽松', tightening: '全球偏向紧缩', mixed: '方向探索（各国分化）' },
+    tr: { easing: 'Küresel Gevşeme Eğilimi', tightening: 'Küresel Sıkılaşma Eğilimi', mixed: 'Yön Arayışı (Ülkeler Arası Ayrışma)' },
+  }
+  return map[lang][k]
 }

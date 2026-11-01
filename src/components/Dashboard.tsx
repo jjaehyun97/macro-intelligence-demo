@@ -1,7 +1,8 @@
+import { pick } from '../data/i18n'
 import { HORIZONS, type Horizon, type TargetId } from '../data/mock'
 import { formatPct, formatPp } from '../lib/format'
 import { dominantKey, HorizonColumns, OutcomeLegend, ProbabilityGauge } from './charts'
-import { useData } from './Settings'
+import { useData, useSettings } from './Settings'
 import { DIRECTION_COLOR, DirectionBadge, LevelBadge, Meter, SectionTitle, Segmented, type TabId } from './ui'
 
 interface Props {
@@ -15,14 +16,129 @@ interface Props {
 const HORIZON_OPTIONS = HORIZONS.map((h) => ({ value: h, label: h }))
 
 export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, onNavigate }: Props) {
-  const { agents, alerts, briefing, getTarget, scenarios, targets, labels, isBase } = useData()
-  const domName = isBase ? '한국은행' : labels.cb
+  const { lang } = useSettings()
+  const { agents, alerts, briefing, getTarget, scenarios, targets, labels } = useData()
+  const domName = labels.cb
+  const rateTitle = `${labels.cb} ${labels.rateName}`
   const target = getTarget(targetId)
   const probs = target.horizons[horizon]
 
+  const ui = pick(lang, {
+    ko: {
+      targetTitle: '예측 대상',
+      targetDesc: '대상을 고르면 게이지와 기간별 확률이 바뀝니다.',
+      gaugeSuffix: '조기경보 게이지',
+      horizonProb: `향후 ${horizon} 결과 확률`,
+      horizonLabel: '예측 기간',
+      confidence: '신뢰도',
+      w1: '1주',
+      alertStage: '경보 단계',
+      byHorizonTitle: '기간별 확률 (1M~12M)',
+      barGuide: `위 ${target.shortLabels.up} · 가운데 ${target.shortLabels.hold} · 아래 ${target.shortLabels.down}`,
+      rulePrefix: '판정 기준:',
+      axesTitle: '6대 축 판단',
+      axesDesc: `${rateTitle} 기준입니다. 카드를 누르면 근거 탐색으로 이동합니다.`,
+      strength: '강도',
+      alertsTitle: '조기경보 카드',
+      briefingTitle: '오늘의 매크로 브리핑',
+      reportGen: '리포트 생성기',
+      riskFactors: '리스크 요인',
+      scnProbTitle: `시나리오 확률 (${domName} 3M)`,
+      more: '자세히 보기 →',
+    },
+    en: {
+      targetTitle: 'Forecast Targets',
+      targetDesc: 'Select a target to update the gauge and multi-horizon probabilities.',
+      gaugeSuffix: 'Early Warning Gauge',
+      horizonProb: `Outcome probabilities over next ${horizon}`,
+      horizonLabel: 'Forecast horizon',
+      confidence: 'Confidence',
+      w1: '1W',
+      alertStage: 'Alert Level',
+      byHorizonTitle: 'Probabilities by Horizon (1M–12M)',
+      barGuide: `Top: ${target.shortLabels.up} · Middle: ${target.shortLabels.hold} · Bottom: ${target.shortLabels.down}`,
+      rulePrefix: 'Decision rule:',
+      axesTitle: 'Six Specialist Agent Signals',
+      axesDesc: `Based on ${rateTitle}. Click any card to inspect the underlying evidence.`,
+      strength: 'Strength',
+      alertsTitle: 'Early Warning Alerts',
+      briefingTitle: "Today's Macro Briefing",
+      reportGen: 'Report Generator',
+      riskFactors: 'Key Risks',
+      scnProbTitle: `Scenario Probabilities (${domName} 3M)`,
+      more: 'View details →',
+    },
+    ja: {
+      targetTitle: '予測対象',
+      targetDesc: '対象を選ぶとゲージと期間別確率が切り替わります。',
+      gaugeSuffix: '早期警戒ゲージ',
+      horizonProb: `今後${horizon}の結果確率`,
+      horizonLabel: '予測期間',
+      confidence: '信頼度',
+      w1: '1週',
+      alertStage: '警戒段階',
+      byHorizonTitle: '期間別確率 (1M~12M)',
+      barGuide: `上: ${target.shortLabels.up} · 中: ${target.shortLabels.hold} · 下: ${target.shortLabels.down}`,
+      rulePrefix: '判定基準:',
+      axesTitle: '6大軸の判断',
+      axesDesc: `${rateTitle}基準です。カードを押すと根拠タブへ移動します。`,
+      strength: '強度',
+      alertsTitle: '早期警戒カード',
+      briefingTitle: '本日のマクロ・ブリーフィング',
+      reportGen: 'レポート生成器',
+      riskFactors: 'リスク要因',
+      scnProbTitle: `シナリオ確率 (${domName} 3M)`,
+      more: '詳細を見る →',
+    },
+    zh: {
+      targetTitle: '预测对象',
+      targetDesc: '选择预测对象即可切换仪表盘与各期限概率。',
+      gaugeSuffix: '早期预警仪表盘',
+      horizonProb: `未来 ${horizon} 结果概率`,
+      horizonLabel: '预测期限',
+      confidence: '可信度',
+      w1: '1周',
+      alertStage: '预警等级',
+      byHorizonTitle: '各期限概率 (1M~12M)',
+      barGuide: `上: ${target.shortLabels.up} · 中: ${target.shortLabels.hold} · 下: ${target.shortLabels.down}`,
+      rulePrefix: '判定标准:',
+      axesTitle: '六大维度判断',
+      axesDesc: `基于${rateTitle}。点击卡片可跳转至依据详情。`,
+      strength: '强度',
+      alertsTitle: '早期预警卡片',
+      briefingTitle: '今日宏观简报',
+      reportGen: '报告生成器',
+      riskFactors: '风险因素',
+      scnProbTitle: `情景概率 (${domName} 3M)`,
+      more: '查看详情 →',
+    },
+    tr: {
+      targetTitle: 'Tahmin Hedefleri',
+      targetDesc: 'Göstergeyi ve vadeye göre olasılıkları güncellemek için bir hedef seçin.',
+      gaugeSuffix: 'Erken Uyarı Göstergesi',
+      horizonProb: `Gelecek ${horizon} sonuç olasılıkları`,
+      horizonLabel: 'Tahmin vadesi',
+      confidence: 'Güven',
+      w1: '1H',
+      alertStage: 'Uyarı Seviyesi',
+      byHorizonTitle: 'Vadeye Göre Olasılıklar (1M–12M)',
+      barGuide: `Üst: ${target.shortLabels.up} · Orta: ${target.shortLabels.hold} · Alt: ${target.shortLabels.down}`,
+      rulePrefix: 'Karar kuralı:',
+      axesTitle: 'Altı Uzman Ajan Sinyali',
+      axesDesc: `${rateTitle} bazlıdır. Kanıtları incelemek için herhangi bir karta tıklayın.`,
+      strength: 'Güç',
+      alertsTitle: 'Erken Uyarı Kartları',
+      briefingTitle: 'Günün Makro Brifingi',
+      reportGen: 'Rapor Üretici',
+      riskFactors: 'Temel Riskler',
+      scnProbTitle: `Senaryo Olasılıkları (${domName} 3M)`,
+      more: 'Detayları gör →',
+    },
+  })
+
   return (
     <>
-      <SectionTitle title="예측 대상" desc="대상을 고르면 게이지와 기간별 확률이 바뀝니다." />
+      <SectionTitle title={ui.targetTitle} desc={ui.targetDesc} />
       <div className="grid grid-3">
         {targets.map((t) => {
           const p = t.horizons['3M']
@@ -52,25 +168,25 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
         <div className="card">
           <div className="card-head">
             <div>
-              <h3>{target.name} 조기경보 게이지</h3>
-              <p className="small muted">향후 {horizon} 결과 확률</p>
+              <h3>{`${target.name} ${ui.gaugeSuffix}`}</h3>
+              <p className="small muted">{ui.horizonProb}</p>
             </div>
-            <Segmented label="예측 기간" options={HORIZON_OPTIONS} value={horizon} onChange={onHorizonChange} />
+            <Segmented label={ui.horizonLabel} options={HORIZON_OPTIONS} value={horizon} onChange={onHorizonChange} />
           </div>
           <ProbabilityGauge probs={probs} labels={target.shortLabels} />
           <OutcomeLegend probs={probs} labels={target.labels} />
           <hr className="divider" />
           <div className="grid grid-3">
             <div className="kpi">
-              <span className="label">신뢰도</span>
+              <span className="label">{ui.confidence}</span>
               <span className="value">{formatPct(target.confidence)}</span>
             </div>
             <div className="kpi">
-              <span className="label">{target.weeklyChange.label} (1주)</span>
+              <span className="label">{`${target.weeklyChange.label} (${ui.w1})`}</span>
               <span className="value">{formatPp(target.weeklyChange.deltaPp, 0)}</span>
             </div>
             <div className="kpi">
-              <span className="label">경보 단계</span>
+              <span className="label">{ui.alertStage}</span>
               <span className="value">
                 <LevelBadge level={target.signal} />
               </span>
@@ -84,20 +200,17 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
         <div className="card">
           <div className="card-head">
             <div>
-              <h3>기간별 확률 (1M~12M)</h3>
-              <p className="small muted">위 {target.shortLabels.up} · 가운데 {target.shortLabels.hold} · 아래 {target.shortLabels.down}</p>
+              <h3>{ui.byHorizonTitle}</h3>
+              <p className="small muted">{ui.barGuide}</p>
             </div>
           </div>
           <HorizonColumns horizons={target.horizons} active={horizon} />
           <OutcomeLegend labels={target.labels} />
-          <p className="note">판정 기준: {target.outcomeRule}</p>
+          <p className="note">{`${ui.rulePrefix} ${target.outcomeRule}`}</p>
         </div>
       </div>
 
-      <SectionTitle
-        title="6대 축 판단"
-        desc={`${domName} ${isBase ? '기준금리' : labels.rateName} 기준입니다. 카드를 누르면 근거 탐색으로 이동합니다.`}
-      />
+      <SectionTitle title={ui.axesTitle} desc={ui.axesDesc} />
       <div className="grid grid-6">
         {agents.map((a) => (
           <button key={a.id} type="button" className="card clickable" onClick={() => onNavigate('agents')}>
@@ -109,7 +222,7 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
               <Meter value={a.strength} color={DIRECTION_COLOR[a.direction]} />
             </span>
             <span className="tiny muted">
-              강도 {a.strength.toFixed(2)} · 신뢰도 {a.confidence.toFixed(2)}
+              {`${ui.strength} ${a.strength.toFixed(2)} · ${ui.confidence} ${a.confidence.toFixed(2)}`}
             </span>
           </button>
         ))}
@@ -117,7 +230,7 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
 
       <div className="grid grid-2">
         <div className="card">
-          <h3>조기경보 카드</h3>
+          <h3>{ui.alertsTitle}</h3>
           <div className="stack-col">
             {alerts.map((al) => (
               <div key={al.title} className={`alert ${al.level}`}>
@@ -138,8 +251,8 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
         <div className="stack-col">
           <div className="card">
             <div className="card-head">
-              <h3>오늘의 매크로 브리핑</h3>
-              <span className="badge brand">Report Generator</span>
+              <h3>{ui.briefingTitle}</h3>
+              <span className="badge brand">{ui.reportGen}</span>
             </div>
             <div className="stack-col small">
               {briefing.paragraphs.map((p) => (
@@ -147,7 +260,7 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
               ))}
             </div>
             <div className="row" style={{ marginTop: 12 }}>
-              <span className="tiny muted">리스크 요인</span>
+              <span className="tiny muted">{ui.riskFactors}</span>
               {briefing.risks.map((r) => (
                 <span key={r} className="badge watch">
                   {r}
@@ -158,15 +271,13 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
 
           <button type="button" className="card clickable" onClick={() => onNavigate('scenarios')}>
             <span className="row between" style={{ marginBottom: 10 }}>
-              <strong>{`시나리오 확률 (${domName} 3M)`}</strong>
-              <span className="tiny muted">자세히 보기 →</span>
+              <strong>{ui.scnProbTitle}</strong>
+              <span className="tiny muted">{ui.more}</span>
             </span>
             <span className="stack-col">
               {scenarios.map((s) => (
                 <span key={s.id} className="hbar">
-                  <span>
-                    {s.name} <span className="muted small">· {s.ko}</span>
-                  </span>
+                  <span>{lang === 'ko' ? s.ko : `${s.name} · ${s.ko}`}</span>
                   <span className="num" style={{ textAlign: 'right' }}>
                     {s.prob}%
                   </span>

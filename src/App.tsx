@@ -111,7 +111,7 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
           <img src="/favicon.svg" alt="" />
           <div>
             <h1>
-              Macro Intelligence <span>매크로 인텔리전스</span>
+              Macro Intelligence <span>{t('brand.sub')}</span>
             </h1>
             <p>{t('tagline')}</p>
           </div>
@@ -123,7 +123,7 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
               <span className="dot" />
               {`${t('asof.base')} ${AS_OF.generatedAt}`}
             </span>
-            <span className="chip">{`vintage ${AS_OF.vintage}`}</span>
+            <span className="chip">{`${t('asof.vintage')} ${AS_OF.vintage}`}</span>
             <span className="chip">{AS_OF.runId}</span>
           </div>
         </div>
@@ -133,38 +133,38 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
         <div className="demo-banner" role="note">
           <strong>{t('banner.title')}</strong> · {t('banner.body')}
         </div>
-        <nav className="tabs" aria-label="Tabs">
+        <nav className="tabs" aria-label={t('tab.nav')}>
           <div className="tabs-bar">
-            <button type="button" className="tab-scroll" aria-label="이전 탭 보기" onClick={() => scrollTabs(-1)}>
+            <button type="button" className="tab-scroll" aria-label={t('tab.prev')} onClick={() => scrollTabs(-1)}>
               ‹
             </button>
             <div className="tabs-inner" role="tablist" ref={tabsRef}>
-            {TABS.map((tb) => (
-              <button
-                key={tb.id}
-                id={`tab-${tb.id}`}
-                type="button"
-                role="tab"
-                className="tab"
-                aria-selected={tb.id === tab}
-                aria-controls="tab-panel"
-                onClick={() => {
-                  navigate(tb.id)
-                  if (typeof document !== 'undefined') document.getElementById(`tab-${tb.id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-                }}
-              >
-                {t(tabKey(tb.id))}
-              </button>
-            ))}
+              {TABS.map((tb) => (
+                <button
+                  key={tb.id}
+                  id={`tab-${tb.id}`}
+                  type="button"
+                  role="tab"
+                  className="tab"
+                  aria-selected={tb.id === tab}
+                  aria-controls="tab-panel"
+                  onClick={() => {
+                    navigate(tb.id)
+                    if (typeof document !== 'undefined') document.getElementById(`tab-${tb.id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                  }}
+                >
+                  {t(tabKey(tb.id))}
+                </button>
+              ))}
             </div>
-            <button type="button" className="tab-scroll" aria-label="다음 탭 보기" onClick={() => scrollTabs(1)}>
+            <button type="button" className="tab-scroll" aria-label={t('tab.next')} onClick={() => scrollTabs(1)}>
               ›
             </button>
           </div>
         </nav>
       </div>
 
-      <main key={`${settings.country}-${settings.reference}`} className="main" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+      <main key={`${settings.country}-${settings.reference}-${settings.lang}`} className="main" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         <CountryStrip />
         {tab === 'dashboard' && (
           <Dashboard

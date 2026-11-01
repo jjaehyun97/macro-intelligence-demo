@@ -12,6 +12,8 @@ import { deriveRanges, midpoint } from '../lib/markets'
 import { countryStress } from '../lib/country'
 import { getCountry, type CountryCode, type CountryProfile } from './countries'
 import { getPack, type CountryPack, type DomesticPack } from './countryPacks'
+import type { Lang } from './i18n'
+import { localizeDataset } from './localize'
 import * as base from './mock'
 import type {
   AgentCard,
@@ -317,8 +319,19 @@ function localIndexAsset(cp: CountryPack): MarketAsset | null {
 }
 
 const cache = new Map<string, Dataset>()
+const localizedCache = new Map<string, Dataset>()
 
-export function buildDataset(countryCode: CountryCode, referenceCode: CountryCode): Dataset {
+export function buildDataset(countryCode: CountryCode, referenceCode: CountryCode, lang: Lang = 'ko'): Dataset {
+  if (lang !== 'ko') {
+    const lKey = `${countryCode}-${referenceCode}-${lang}`
+    const lHit = localizedCache.get(lKey)
+    if (lHit) return lHit
+    const koDs = buildDataset(countryCode, referenceCode, 'ko')
+    const loc = localizeDataset(koDs, lang)
+    localizedCache.set(lKey, loc)
+    return loc
+  }
+
   const key = `${countryCode}-${referenceCode}`
   const hit = cache.get(key)
   if (hit) return hit

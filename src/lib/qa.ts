@@ -6,6 +6,7 @@
  * 투자 권유 요청은 다른 주제보다 먼저 걸러낸다.
  */
 import { baseDataset, DEFAULT_KR_LOAN, type Dataset } from '../data/dataset'
+import { pick, type Lang } from '../data/i18n'
 import type { AgentId, ChainStep } from '../data/mock'
 import { compareLoanScenarios } from './finance'
 import { formatMoney, formatPct } from './format'
@@ -32,33 +33,75 @@ function chainText(steps: readonly ChainStep[]): string {
   return steps.map((s) => `${s.label}(${s.detail})`).join(' → ')
 }
 
-function makeAnswers(ds: Dataset) {
+function makeAnswers(ds: Dataset, lang: Lang) {
   const L = ds.labels
   const reading = (agentId: AgentId, index: number): string => {
     const indicator = ds.agents.find((a) => a.id === agentId)?.indicators[index]
     return indicator ? `${indicator.name} ${indicator.value}` : ''
   }
   const readings = (pairs: [AgentId, number][]) => pairs.map(([a, i]) => reading(a, i)).filter(Boolean).join(', ')
+  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ' })
+  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok' })
   const agentNames = (direction: 'HAWKISH' | 'DOVISH') =>
-    ds.agents.filter((a) => a.direction === direction).map((a) => a.name).join('·') || '없음'
+    ds.agents.filter((a) => a.direction === direction).map((a) => a.name).join(sep) || noneWord
 
   const fallback = (): Answer => ({
-    text: `데모 버전은 미리 준비한 근거 데이터로 다음 주제에만 답합니다: ${L.countryKo} ${L.rateName} 전망, 대출 이자 비교, 유가·환율, 뉴스 교차검증, ${L.refKo} ${L.refCbShort}. 정식 버전에서는 질문을 분류한 뒤 그날의 에이전트 분석 결과를 근거로 답합니다.`,
+    text: pick(lang, {
+      ko: `데모 버전은 미리 준비한 근거 데이터로 다음 주제에만 답합니다: ${L.countryKo} ${L.rateName} 전망, 대출 이자 비교, 유가·환율, 뉴스 교차검증, ${L.refKo} ${L.refCbShort}. 정식 버전에서는 질문을 분류한 뒤 그날의 에이전트 분석 결과를 근거로 답합니다.`,
+      en: `The demo answers from pre-verified evidence on the following topics: ${L.countryKo} ${L.rateName} outlook, loan interest comparison, oil & FX transmission, news cross-validation, and ${L.refKo} ${L.refCbShort}. In production, questions are routed to live daily agent outputs.`,
+      ja: `デモ版は事前準備された根拠データに基づき、次のトピックのみ回答します: ${L.countryKo}${L.rateName}見通し、借入利息比較、原油・為替、ニュース相互検証、${L.refKo} ${L.refCbShort}。正式版では質問を分類した上で当日のエージェント分析結果に基づき回答します。`,
+      zh: `演示版基于预设核验数据仅回答以下主题：${L.countryKo}${L.rateName}展望、贷款利息对比、油价与汇率、新闻交叉验证、${L.refKo}${L.refCbShort}。正式版在对问题分类后基于当日智能体分析结果作答。`,
+      tr: `Demo sürümü önceden doğrulanmış verilerle yalnızca şu konulara yanıt verir: ${L.countryKo} ${L.rateName} görünümü, kredi faizi karşılaştırması, petrol ve kur, haber çapraz doğrulaması ve ${L.refKo} ${L.refCbShort}.`,
+    }),
     refs: [],
   })
 
   const invest = (): Answer => ({
-    text: '특정 종목이나 금융상품의 매수·매도 판단은 제공하지 않습니다. 매크로 인텔리전스는 거시경제 전망과 근거, 대출 이자 같은 비용 계산을 정보로 제공합니다. 금리 전망이나 시나리오별 이자 변화를 물어봐 주세요.',
-    refs: ['Output Validator · 투자 권유 차단'],
+    text: pick(lang, {
+      ko: '특정 종목이나 금융상품의 매수·매도 판단은 제공하지 않습니다. 매크로 인텔리전스는 거시경제 전망과 근거, 대출 이자 같은 비용 계산을 정보로 제공합니다. 금리 전망이나 시나리오별 이자 변화를 물어봐 주세요.',
+      en: 'We do not provide buy or sell recommendations for individual securities or financial products. Macro Intelligence provides macroeconomic probability outlooks, indicator evidence, and deterministic loan cost calculations. Try asking about the policy rate outlook or scenario interest costs.',
+      ja: '特定の銘柄や金融商品の売買判断は提供していません。Macro Intelligence はマクロ経済見通しと根拠、借入利息などの試算情報を提供します。金利見通しやシナリオ別の利息変化をお尋ねください。',
+      zh: '我们不提供特定股票或金融产品的买卖建议。Macro Intelligence 仅提供宏观经济展望与依据、以及贷款利息等成本测算信息。欢迎询问利率展望或不同情景下的利息变化。',
+      tr: 'Belirli hisse senetleri veya finansal ürünler için alım-satım tavsiyesi sunmuyoruz. Macro Intelligence makroekonomik görünüm, kanıtlar ve kredi faizi hesaplamaları sağlar. Faiz görünümünü veya senaryo bazlı faiz maliyetlerini sorabilirsiniz.',
+    }),
+    refs: [
+      pick(lang, {
+        ko: 'Output Validator · 투자 권유 차단',
+        en: 'Output Validator · Investment Solicitation Blocked',
+        ja: 'Output Validator・投資勧誘遮断',
+        zh: 'Output Validator · 投资劝诱拦截',
+        tr: 'Output Validator · Yatırım Tavsiyesi Engellendi',
+      }),
+    ],
   })
 
   const ref = (): Answer => {
     const t = ds.getTarget('FED')
     const p = t.horizons['3M']
-    const name = ds.isBase ? '미국 연방기금금리' : t.name
+    const name = ds.isBase
+      ? pick(lang, {
+          ko: '미국 연방기금금리',
+          en: 'US Federal Funds Rate',
+          ja: '米連邦準備制度（FF金利）',
+          zh: '美国联邦基金利率',
+          tr: 'ABD Federal Fonlama Faizi',
+        })
+      : t.name
     return {
-      text: `${name}(${t.current})는 향후 3개월 인상 ${p.up}%, 동결 ${p.hold}%, 인하 ${p.down}%로 봅니다(신뢰도 ${formatPct(t.confidence)}). ${t.headline}\n\n근거 지표: ${readings([['global', 1], ['centralbank', 2]])}`,
-      refs: [`${L.refCbShort} 3M 전망`, '대외·지정학 에이전트', '중앙은행 에이전트'],
+      text: pick(lang, {
+        ko: `${name}(${t.current})는 향후 3개월 인상 ${p.up}%, 동결 ${p.hold}%, 인하 ${p.down}%로 봅니다(신뢰도 ${formatPct(t.confidence)}). ${t.headline}\n\n근거 지표: ${readings([['global', 1], ['centralbank', 2]])}`,
+        en: `${name} (${t.current}) 3-month probabilities stand at Hike ${p.up}%, Hold ${p.hold}%, and Cut ${p.down}% (confidence ${formatPct(t.confidence)}). ${t.headline}\n\nSupporting indicators: ${readings([['global', 1], ['centralbank', 2]])}`,
+        ja: `${name}（${t.current}）は今後3か月で利上げ ${p.up}%、据置 ${p.hold}%、利下げ ${p.down}%と見ています（信頼度 ${formatPct(t.confidence)}）。${t.headline}\n\n根拠指標: ${readings([['global', 1], ['centralbank', 2]])}`,
+        zh: `预计未来3个月${name}（${t.current}）加息概率为 ${p.up}%、维持 ${p.hold}%、降息 ${p.down}%（置信度 ${formatPct(t.confidence)}）。${t.headline}\n\n依据指标：${readings([['global', 1], ['centralbank', 2]])}`,
+        tr: `${name} (${t.current}) için 3 aylık olasılıklar: Artış %${p.up}, Sabit %${p.hold}, İndirim %${p.down} (güven düzeyi ${formatPct(t.confidence)}). ${t.headline}\n\nDayanak göstergeler: ${readings([['global', 1], ['centralbank', 2]])}`,
+      }),
+      refs: pick(lang, {
+        ko: [`${L.refCbShort} 3M 전망`, '대외·지정학 에이전트', '중앙은행 에이전트'],
+        en: [`${L.refCbShort} 3M Outlook`, 'Global & Geopolitical Agent', 'Central Bank Agent'],
+        ja: [`${L.refCbShort} 3M見通し`, '対外・地政学エージェント', '中央銀行エージェント'],
+        zh: [`${L.refCbShort} 3个月展望`, '外部与地缘政治智能体', '中央银行智能体'],
+        tr: [`${L.refCbShort} 3A Görünümü`, 'Dış ve Jeopolitik Ajanı', 'Merkez Bankası Ajanı'],
+      }),
     }
   }
 
@@ -68,26 +111,77 @@ function makeAnswers(ds: Dataset) {
       { principal: l.principal, totalMonths: l.years * 12, variableRatePct: l.variableRatePct, fixedRatePct: l.fixedRatePct, deposit: l.deposit },
       ds.scenarios,
     )
-    const m = (v: number) => formatMoney(v, ds.currency)
+    const m = (v: number) => formatMoney(v, ds.currency, lang)
     const diff = c.expectedVariableInterest - c.fixed.totalInterest
-    const cheaper = diff < 0 ? `변동금리가 약 ${m(-diff)} 적습니다` : `고정금리가 약 ${m(diff)} 적습니다`
     const worst = c.rows.reduce((a, r) => (r.variable.totalInterest > a.variable.totalInterest ? r : a))
-    const worstName = ds.scenarios.find((s) => s.id === worst.id)?.name ?? worst.id
-    const amount = ds.currency === 'KRW' ? `${l.principal / 100_000_000}억 원` : m(l.principal)
-    const condition = `대출 ${amount}, ${l.years}년, 변동 ${l.variableRatePct.toFixed(2)}% vs 고정 ${l.fixedRatePct.toFixed(2)}%`
+    const worstScn = ds.scenarios.find((s) => s.id === worst.id)
+    const worstName = (lang === 'ko' ? worstScn?.name : worstScn?.ko) ?? worst.id
+    const amount = ds.currency === 'KRW' && lang === 'ko' ? `${l.principal / 100_000_000}억 원` : m(l.principal)
     return {
-      text: [
-        `예시 조건(${condition})으로 12개월 이자를 계산했습니다.`,
-        '',
-        `· 변동금리 기대값: ${m(c.expectedVariableInterest)}`,
-        `· 고정금리: ${m(c.fixed.totalInterest)}`,
-        `· 기대값 기준으로는 ${cheaper}.`,
-        `· 변동금리가 유리한 시나리오 확률: ${formatPct(c.variableFavoredProb)}`,
-        `· 가장 불리한 시나리오(${worstName})의 변동금리 이자: ${m(worst.variable.totalInterest)}`,
-        '',
-        "본인 조건은 '대출·자산 시뮬레이션' 탭에서 바꿔 볼 수 있습니다. 계산은 정보 제공용이며 상품 가입을 권하지 않습니다.",
-      ].join('\n'),
-      refs: [`시나리오 확률 (${L.cbShort} 3M)`, '대출 시뮬레이터 · 결정론적 계산'],
+      text: pick(lang, {
+        ko: [
+          `예시 조건(대출 ${amount}, ${l.years}년, 변동 ${l.variableRatePct.toFixed(2)}% vs 고정 ${l.fixedRatePct.toFixed(2)}%)으로 12개월 이자를 계산했습니다.`,
+          '',
+          `· 변동금리 기대값: ${m(c.expectedVariableInterest)}`,
+          `· 고정금리: ${m(c.fixed.totalInterest)}`,
+          `· 기대값 기준으로는 ${diff < 0 ? `변동금리가 약 ${m(-diff)} 적습니다` : `고정금리가 약 ${m(diff)} 적습니다`}.`,
+          `· 변동금리가 유리한 시나리오 확률: ${formatPct(c.variableFavoredProb)}`,
+          `· 가장 불리한 시나리오(${worstName})의 변동금리 이자: ${m(worst.variable.totalInterest)}`,
+          '',
+          "본인 조건은 '대출·자산 시뮬레이션' 탭에서 바꿔 볼 수 있습니다. 계산은 정보 제공용이며 상품 가입을 권하지 않습니다.",
+        ].join('\n'),
+        en: [
+          `12-month interest calculated under sample terms (Loan ${amount}, ${l.years} yrs, Variable ${l.variableRatePct.toFixed(2)}% vs Fixed ${l.fixedRatePct.toFixed(2)}%):`,
+          '',
+          `· Expected variable-rate interest: ${m(c.expectedVariableInterest)}`,
+          `· Fixed-rate interest: ${m(c.fixed.totalInterest)}`,
+          `· On an expected-value basis, ${diff < 0 ? `keeping a variable rate saves ~${m(-diff)}` : `switching to fixed saves ~${m(diff)}`}.`,
+          `· Probability variable rate is cheaper: ${formatPct(c.variableFavoredProb)}`,
+          `· Variable interest in the most adverse scenario (${worstName}): ${m(worst.variable.totalInterest)}`,
+          '',
+          'You can customize your own loan inputs in the "Loan simulator" tab. Calculations are for informational purposes only.',
+        ].join('\n'),
+        ja: [
+          `試算条件（借入 ${amount}、${l.years}年、変動 ${l.variableRatePct.toFixed(2)}% vs 固定 ${l.fixedRatePct.toFixed(2)}%）で12か月利息を計算しました。`,
+          '',
+          `· 変動金利の期待値: ${m(c.expectedVariableInterest)}`,
+          `· 固定金利: ${m(c.fixed.totalInterest)}`,
+          `· 期待値ベースでは${diff < 0 ? `変動金利が約${m(-diff)}少なくなります` : `固定金利が約${m(diff)}少なくなります`}。`,
+          `· 変動金利が有利なシナリオ確率: ${formatPct(c.variableFavoredProb)}`,
+          `· 最も不利なシナリオ（${worstName}）の変動金利利息: ${m(worst.variable.totalInterest)}`,
+          '',
+          'ご自身の条件は「ローン試算」タブで変更できます。計算は情報提供用であり商品の勧誘ではありません。',
+        ].join('\n'),
+        zh: [
+          `按示例条件（贷款 ${amount}，${l.years}年，浮动 ${l.variableRatePct.toFixed(2)}% vs 固定 ${l.fixedRatePct.toFixed(2)}%）计算的12个月利息：`,
+          '',
+          `· 浮动利率期望值：${m(c.expectedVariableInterest)}`,
+          `· 固定利率：${m(c.fixed.totalInterest)}`,
+          `· 按期望值计算，${diff < 0 ? `浮动利率少付约 ${m(-diff)}` : `固定利率少付约 ${m(diff)}`}。`,
+          `· 浮动利率更有利的情景概率：${formatPct(c.variableFavoredProb)}`,
+          `· 最不利情景（${worstName}）下的浮动利率利息：${m(worst.variable.totalInterest)}`,
+          '',
+          '您可以在“贷款模拟”标签页中修改个人条件。测算仅供参考，不构成产品推荐。',
+        ].join('\n'),
+        tr: [
+          `Örnek koşullarla (Kredi ${amount}, ${l.years} yıl, Değişken %${l.variableRatePct.toFixed(2)} vs Sabit %${l.fixedRatePct.toFixed(2)}) 12 aylık faiz hesaplaması:`,
+          '',
+          `· Değişken faiz beklenen değeri: ${m(c.expectedVariableInterest)}`,
+          `· Sabit faiz: ${m(c.fixed.totalInterest)}`,
+          `· Beklenen değer bazında ${diff < 0 ? `değişken faiz yaklaşık ${m(-diff)} daha düşüktür` : `sabit faiz yaklaşık ${m(diff)} daha düşüktür`}.`,
+          `· Değişken faizin avantajlı olma olasılığı: ${formatPct(c.variableFavoredProb)}`,
+          `· En olumsuz senaryoda (${worstName}) değişken faiz: ${m(worst.variable.totalInterest)}`,
+          '',
+          'Kendi koşullarınızı "Kredi simülasyonu" sekmesinde deneyebilirsiniz. Hesaplamalar yalnızca bilgilendirme amaçlıdır.',
+        ].join('\n'),
+      }),
+      refs: pick(lang, {
+        ko: [`시나리오 확률 (${L.cbShort} 3M)`, '대출 시뮬레이터 · 결정론적 계산'],
+        en: [`Scenario Probabilities (${L.cbShort} 3M)`, 'Loan Simulator · Deterministic Calculation'],
+        ja: [`シナリオ確率 (${L.cbShort} 3M)`, 'ローンシミュレーター・決定論的計算'],
+        zh: [`情景概率 (${L.cbShort} 3M)`, '贷款模拟器 · 确定性计算'],
+        tr: [`Senaryo Olasılıkları (${L.cbShort} 3A)`, 'Kredi Simülatörü · Deterministik Hesaplama'],
+      }),
     }
   }
 
@@ -95,53 +189,203 @@ function makeAnswers(ds: Dataset) {
     const chains = ds.transmissionChains.filter((c) => c.direction === 'HAWKISH').slice(0, 2)
     const t = ds.getTarget('USDKRW')
     const p = t.horizons['3M']
-    const head = ds.isBase ? '원/달러는 향후 3개월 상승(원화 약세)' : `${t.name}는 향후 3개월 ${t.labels.up}`
+    const chainBlock = chains.map((c, i) => `${i === 0 ? '①' : '②'} ${c.title}: ${chainText(c.steps)}`).join('\n')
     return {
-      text: `두 경로로 봅니다.\n\n${chains.map((c, i) => `${i === 0 ? '①' : '②'} ${c.title}: ${chainText(c.steps)}`).join('\n')}\n\n${head} ${p.up}%, 보합 ${p.hold}%, 하락 ${p.down}%로 봅니다. ${t.headline}`,
-      refs: ['전파 경로', `${t.name} 3M 전망`, '대외·지정학 에이전트'],
+      text: pick(lang, {
+        ko: `두 경로로 봅니다.\n\n${chainBlock}\n\n${ds.isBase ? '원/달러는 향후 3개월 상승(원화 약세)' : `${t.name}는 향후 3개월 ${t.labels.up}`} ${p.up}%, 보합 ${p.hold}%, 하락 ${p.down}%로 봅니다. ${t.headline}`,
+        en: `We track two primary transmission channels:\n\n${chainBlock}\n\nOver the next 3 months, ${t.name} probabilities are ${t.labels.up} ${p.up}%, ${t.labels.hold} ${p.hold}%, and ${t.labels.down} ${p.down}%. ${t.headline}`,
+        ja: `2つの波及経路で見ています。\n\n${chainBlock}\n\n今後3か月の${t.name}は${t.labels.up} ${p.up}%、${t.labels.hold} ${p.hold}%、${t.labels.down} ${p.down}%と見ています。${t.headline}`,
+        zh: `主要通过两条传导路径分析：\n\n${chainBlock}\n\n预计未来3个月${t.name}${t.labels.up}概率为 ${p.up}%、${t.labels.hold} ${p.hold}%、${t.labels.down} ${p.down}%。${t.headline}`,
+        tr: `İki ana aktarım kanalı üzerinden izlenmektedir:\n\n${chainBlock}\n\nÖnümüzdeki 3 ayda ${t.name} için ${t.labels.up} %${p.up}, ${t.labels.hold} %${p.hold}, ${t.labels.down} %${p.down} olarak öngörülmektedir. ${t.headline}`,
+      }),
+      refs: pick(lang, {
+        ko: ['전파 경로', `${t.name} 3M 전망`, '대외·지정학 에이전트'],
+        en: ['Transmission Channels', `${t.name} 3M Outlook`, 'Global & Geopolitical Agent'],
+        ja: ['波及経路', `${t.name} 3M見通し`, '対外・地政学エージェント'],
+        zh: ['传导路径', `${t.name} 3个月展望`, '外部与地缘政治智能体'],
+        tr: ['Aktarım Kanalları', `${t.name} 3A Görünümü`, 'Dış ve Jeopolitik Ajanı'],
+      }),
     }
   }
 
   const news = (): Answer => {
     const c = ds.crossChecks.find((x) => x.verdict === 'CONFLICT') ?? ds.crossChecks[0]
+    const ev = c.evidence.map((e) => `· ${e}`).join('\n')
     return {
-      text: `${c.narrative} 관련 기사가 7일간 ${c.articles}건 나왔지만 실제 지표와 비교했습니다.\n\n${c.evidence.map((e) => `· ${e}`).join('\n')}\n\n교차검증 결과에 따라 이 뉴스의 가중치를 ${c.weightBefore.toFixed(2)}에서 ${c.weightAfter.toFixed(2)}로 조정했습니다. 뉴스는 숫자를 대신하지 않고 이벤트로만 반영합니다.`,
-      refs: ['뉴스-지표 교차검증', '성장 에이전트', '고용 에이전트'],
+      text: pick(lang, {
+        ko: `${c.narrative} 관련 기사가 7일간 ${c.articles}건 나왔지만 실제 지표와 비교했습니다.\n\n${ev}\n\n교차검증 결과에 따라 이 뉴스의 가중치를 ${c.weightBefore.toFixed(2)}에서 ${c.weightAfter.toFixed(2)}로 조정했습니다. 뉴스는 숫자를 대신하지 않고 이벤트로만 반영합니다.`,
+        en: `Although ${c.articles} articles over 7 days pushed the ${c.narrative} narrative, we cross-checked it against hard indicators:\n\n${ev}\n\nBased on cross-validation, the narrative weight was adjusted from ${c.weightBefore.toFixed(2)} to ${c.weightAfter.toFixed(2)}. News narratives are treated strictly as candidate events and never override official statistics.`,
+        ja: `${c.narrative}に関する記事が7日間で${c.articles}件出ましたが、実際の指標と照合しました。\n\n${ev}\n\n相互検証の結果に従い、このニュースの重みを${c.weightBefore.toFixed(2)}から${c.weightAfter.toFixed(2)}に調整しました。ニュースは統計数値を代替せず、イベントとしてのみ反映します。`,
+        zh: `尽管7天内出现了${c.articles}篇关于${c.narrative}的报道，我们仍将其与实际指标进行了比对：\n\n${ev}\n\n根据交叉验证结果，该新闻叙事的权重已从 ${c.weightBefore.toFixed(2)} 调整为 ${c.weightAfter.toFixed(2)}。新闻不能替代统计数字，仅作为事件因子纳入。`,
+        tr: `7 günde ${c.narrative} hakkında ${c.articles} haber çıkmış olsa da gerçekleşen göstergelerle karşılaştırıldı:\n\n${ev}\n\nÇapraz doğrulama sonucunda bu haberin ağırlığı ${c.weightBefore.toFixed(2)} düzeyinden ${c.weightAfter.toFixed(2)} düzeyine çekildi. Haberler resmi verilerin yerine geçmez.`,
+      }),
+      refs: pick(lang, {
+        ko: ['뉴스-지표 교차검증', '성장 에이전트', '고용 에이전트'],
+        en: ['News–Indicator Cross-Validation', 'Growth Agent', 'Labor Agent'],
+        ja: ['ニュース・指標相互検証', '成長エージェント', '雇用エージェント'],
+        zh: ['新闻—指标交叉验证', '增长智能体', '就业智能体'],
+        tr: ['Haber–Gösterge Çapraz Doğrulaması', 'Büyüme Ajanı', 'İstihdam Ajanı'],
+      }),
     }
   }
 
   const rate = (): Answer => {
     const t = ds.getTarget('BOK')
     const p = t.horizons['3M']
-    const name = ds.isBase ? '한국은행 기준금리' : t.name
+    const name = ds.isBase
+      ? pick(lang, {
+          ko: '한국은행 기준금리',
+          en: 'Bank of Korea Base Rate',
+          ja: '韓国銀行基準金利',
+          zh: '韩国银行基准利率',
+          tr: 'Kore Merkez Bankası Politika Faizi',
+        })
+      : t.name
+    const concl =
+      p.hold >= Math.max(p.up, p.down)
+        ? pick(lang, {
+            ko: '두 힘이 맞서 동결 가능성이 가장 높습니다.',
+            en: 'With opposing forces balanced, a rate hold carries the highest probability.',
+            ja: '双方の要因が拮抗しており、据え置きの可能性が最も高いと見ています。',
+            zh: '双向力量相互制衡，维持利率不变的可能性最高。',
+            tr: 'İki yönlü güçler dengelendiğinden faizin sabit kalma olasılığı en yüksektir.',
+          })
+        : p.down > p.up
+          ? pick(lang, {
+              ko: '완화 쪽 힘이 더 큽니다.',
+              en: 'Easing forces currently outweigh tightening pressures.',
+              ja: '緩和方向の圧力が優勢です。',
+              zh: '宽松方向的力量占优。',
+              tr: 'Gevşeme yönündeki güçler daha ağır basmaktadır.',
+            })
+          : pick(lang, {
+              ko: '긴축 쪽 힘이 더 큽니다.',
+              en: 'Tightening forces currently outweigh easing pressures.',
+              ja: '引締め方向の圧力が優勢です。',
+              zh: '紧缩方向的力量占优。',
+              tr: 'Sıkılaşma yönündeki güçler daha ağır basmaktadır.',
+            })
     return {
-      text: [
-        `향후 3개월 ${name}(${t.current})는 동결 ${p.hold}%, 인하 ${p.down}%, 인상 ${p.up}%로 봅니다(신뢰도 ${formatPct(t.confidence)}).`,
-        '',
-        `· 인하 쪽: ${agentNames('DOVISH')} 에이전트가 완화 판단입니다. ${readings([['inflation', 0], ['growth', 1]])}.`,
-        `· 인상 쪽: ${agentNames('HAWKISH')} 에이전트가 긴축 판단입니다. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
-        '',
-        p.hold >= Math.max(p.up, p.down) ? '두 힘이 맞서 동결 가능성이 가장 높습니다.' : p.down > p.up ? '완화 쪽 힘이 더 큽니다.' : '긴축 쪽 힘이 더 큽니다.',
-      ].join('\n'),
-      refs: [`${L.cbShort} 3M 전망`, '6대 에이전트 판단', '시나리오 확률'],
+      text: pick(lang, {
+        ko: [
+          `향후 3개월 ${name}(${t.current})는 동결 ${p.hold}%, 인하 ${p.down}%, 인상 ${p.up}%로 봅니다(신뢰도 ${formatPct(t.confidence)}).`,
+          '',
+          `· 인하 쪽: ${agentNames('DOVISH')} 에이전트가 완화 판단입니다. ${readings([['inflation', 0], ['growth', 1]])}.`,
+          `· 인상 쪽: ${agentNames('HAWKISH')} 에이전트가 긴축 판단입니다. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
+          '',
+          concl,
+        ].join('\n'),
+        en: [
+          `Over the next 3 months, ${name} (${t.current}) probabilities are Hold ${p.hold}%, Cut ${p.down}%, and Hike ${p.up}% (confidence ${formatPct(t.confidence)}).`,
+          '',
+          `· Easing side: ${agentNames('DOVISH')} agent(s) signal dovish conditions. ${readings([['inflation', 0], ['growth', 1]])}.`,
+          `· Tightening side: ${agentNames('HAWKISH')} agent(s) signal hawkish pressures. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
+          '',
+          concl,
+        ].join('\n'),
+        ja: [
+          `今後3か月の${name}（${t.current}）は据置 ${p.hold}%、利下げ ${p.down}%、利上げ ${p.up}%と見ています（信頼度 ${formatPct(t.confidence)}）。`,
+          '',
+          `· 利下げ側: ${agentNames('DOVISH')}エージェントが緩和判断です。${readings([['inflation', 0], ['growth', 1]])}。`,
+          `· 利上げ側: ${agentNames('HAWKISH')}エージェントが引締め判断です。${readings([['financial', 0], ['financial', 1], ['global', 0]])}。`,
+          '',
+          concl,
+        ].join('\n'),
+        zh: [
+          `预计未来3个月${name}（${t.current}）维持不变概率为 ${p.hold}%、降息 ${p.down}%、加息 ${p.up}%（置信度 ${formatPct(t.confidence)}）。`,
+          '',
+          `· 降息方向：${agentNames('DOVISH')}智能体判断偏向宽松。${readings([['inflation', 0], ['growth', 1]])}。`,
+          `· 加息方向：${agentNames('HAWKISH')}智能体判断偏向紧缩。${readings([['financial', 0], ['financial', 1], ['global', 0]])}。`,
+          '',
+          concl,
+        ].join('\n'),
+        tr: [
+          `Önümüzdeki 3 ayda ${name} (${t.current}) için Sabit %${p.hold}, İndirim %${p.down}, Artış %${p.up} öngörülmektedir (güven ${formatPct(t.confidence)}).`,
+          '',
+          `· İndirim yönü: ${agentNames('DOVISH')} ajanı gevşeme görüşündedir. ${readings([['inflation', 0], ['growth', 1]])}.`,
+          `· Artış yönü: ${agentNames('HAWKISH')} ajanı sıkılaşma görüşündedir. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
+          '',
+          concl,
+        ].join('\n'),
+      }),
+      refs: pick(lang, {
+        ko: [`${L.cbShort} 3M 전망`, '6대 에이전트 판단', '시나리오 확률'],
+        en: [`${L.cbShort} 3M Outlook`, '6 Specialist Agent Assessments', 'Scenario Probabilities'],
+        ja: [`${L.cbShort} 3M見通し`, '6大エージェント判断', 'シナリオ確率'],
+        zh: [`${L.cbShort} 3个月展望`, '6大智能体判断', '情景概率'],
+        tr: [`${L.cbShort} 3A Görünümü`, '6 Uzman Ajan Değerlendirmesi', 'Senaryo Olasılıkları'],
+      }),
     }
   }
 
   const lower = (s: string) => s.toLowerCase().replace(/\s+/g, '')
   /** 위에서부터 먼저 맞는 규칙을 쓴다. 투자 권유 차단이 항상 첫 번째다. */
   const rules: { keywords: readonly string[]; answer: () => Answer }[] = [
-    { keywords: ['종목', '매수', '매도', '추천', '사야', '팔아', '살까', '팔까', '코인'], answer: invest },
-    { keywords: ['연준', 'fed', 'fomc', '미국', '파월', lower(L.refKo), lower(L.refCbShort), lower(L.refCb)].filter((k) => k !== lower(L.countryKo)), answer: ref },
-    { keywords: ['대출', '고정', '변동', '이자', '상환', '주담대'], answer: loan },
-    { keywords: ['유가', '환율', '달러', '원화', lower(ds.currency)], answer: fx },
-    { keywords: ['뉴스', '침체', '공포', '교차검증', '기사'], answer: news },
-    { keywords: ['금리', '한국은행', '한은', '금통위', '인하', '인상', '동결', lower(L.cb), lower(L.cbShort)], answer: rate },
+    {
+      keywords: [
+        '종목', '매수', '매도', '추천', '사야', '팔아', '살까', '팔까', '코인',
+        'buy', 'sell', 'recommend', 'whichstock', 'whatstock',
+        '銘柄', '買うべき', '売るべき', 'おすすめ',
+        '买哪只', '推荐', '买入', '卖出',
+        'hangihisse', 'almalıyım', 'satmalıyım',
+      ],
+      answer: invest,
+    },
+    {
+      keywords: [
+        '연준', 'fed', 'fomc', '미국', '파월', 'usfed', 'powell', '米frb', '美联储', 'abdfed',
+        lower(L.refKo), lower(L.refCbShort), lower(L.refCb),
+      ].filter((k) => k !== lower(L.countryKo)),
+      answer: ref,
+    },
+    {
+      keywords: [
+        '대출', '고정', '변동', '이자', '상환', '주담대',
+        'loan', 'mortgage', 'fixed', 'variable', 'refinance',
+        'ローン', '固定', '変動', '住宅ローン',
+        '贷款', '固定利率', '浮动利率', '房贷',
+        'kredi', 'sabit', 'değişken', 'taksit',
+      ],
+      answer: loan,
+    },
+    {
+      keywords: [
+        '유가', '환율', '달러', '원화',
+        'oil', 'exchangerate', 'fx', 'currency', 'dollar', 'krw',
+        '原油', '為替', 'ドル',
+        '油价', '汇率', '美元',
+        'petrol', 'döviz', 'kur',
+        lower(ds.currency),
+      ],
+      answer: fx,
+    },
+    {
+      keywords: [
+        '뉴스', '침체', '공포', '교차검증', '기사',
+        'news', 'recession', 'headline', 'cross-check',
+        'ニュース', '景気後退',
+        '新闻', '经济衰退', '衰退',
+        'haber', 'resesyon',
+      ],
+      answer: news,
+    },
+    {
+      keywords: [
+        '금리', '한국은행', '한은', '금통위', '인하', '인상', '동결',
+        'rate', 'bok', 'policyrate', 'baserate', 'hike', 'cut', 'hold',
+        '金利', '基準金利', '政策金利', '利上げ', '利下げ',
+        '利率', '基准利率', '政策利率', '加息', '降息',
+        'faiz', 'politikafaizi',
+        lower(L.cb), lower(L.cbShort), lower(L.rateName),
+      ],
+      answer: rate,
+    },
   ]
   return { rules, fallback }
 }
 
-export function answerQuestion(question: string, ds: Dataset = baseDataset()): Answer {
-  const { rules, fallback } = makeAnswers(ds)
+export function answerQuestion(question: string, ds: Dataset = baseDataset(), lang: Lang = 'ko'): Answer {
+  const { rules, fallback } = makeAnswers(ds, lang)
   const q = normalize(question)
   if (q.length === 0) return fallback()
   const rule = rules.find((r) => includesAny(q, r.keywords))

@@ -1,4 +1,5 @@
 /** 화면 표시용 숫자 형식. 계산은 finance.ts에서 하고 여기서는 문자열만 만든다. */
+import type { Lang } from '../data/i18n'
 
 const krw = new Intl.NumberFormat('ko-KR')
 
@@ -40,22 +41,30 @@ export function formatSigned(value: number, digits = 2): string {
   return Number(fixed) === 0 ? `±${fixed}` : `${sign(value)}${fixed}`
 }
 
+const LOCALE_FOR: Record<Lang, string> = {
+  ko: 'ko-KR',
+  en: 'en-US',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+  tr: 'tr-TR',
+}
 
-/** 통화별 금액 표시. KRW는 기존 "1,234원" 형식을 유지하고, 나머지는 Intl 통화 형식을 쓴다. */
-export function formatMoney(value: number, currency: string): string {
-  if (currency === 'KRW') return formatWon(value)
+/** 통화별 금액 표시. 한국어 모드 KRW는 기존 "1,234원" 형식을 유지하고, 나머지는 Intl 통화 형식을 쓴다. */
+export function formatMoney(value: number, currency: string, lang: Lang = 'ko'): string {
+  if (currency === 'KRW' && lang === 'ko') return formatWon(value)
   if (!Number.isFinite(value)) return '-'
+  const locale = LOCALE_FOR[lang] ?? 'en-US'
   try {
-    return new Intl.NumberFormat('ko-KR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.round(value))
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.round(value))
   } catch {
-    return `${Math.round(value).toLocaleString('ko-KR')} ${currency}`
+    return `${Math.round(value).toLocaleString(locale)} ${currency}`
   }
 }
 
-export function formatSignedMoney(value: number, currency: string): string {
-  if (currency === 'KRW') return formatSignedWon(value)
+export function formatSignedMoney(value: number, currency: string, lang: Lang = 'ko'): string {
+  if (currency === 'KRW' && lang === 'ko') return formatSignedWon(value)
   if (!Number.isFinite(value)) return '-'
   const rounded = Math.round(value)
-  if (rounded === 0) return `±${formatMoney(0, currency)}`
-  return `${rounded > 0 ? '+' : '−'}${formatMoney(Math.abs(rounded), currency)}`
+  if (rounded === 0) return `±${formatMoney(0, currency, lang)}`
+  return `${rounded > 0 ? '+' : '−'}${formatMoney(Math.abs(rounded), currency, lang)}`
 }

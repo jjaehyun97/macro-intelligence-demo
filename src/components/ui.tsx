@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
-import type { Direction } from '../lib/finance'
+import { useContext, type ReactNode } from 'react'
+import { directionLabel, levelLabel, type Lang } from '../data/i18n'
 import type { AlertLevel, Move, SignalLevel } from '../data/mock'
+import type { Direction } from '../lib/finance'
+import { SettingsContext } from './Settings'
 
 export type TabId =
   | 'dashboard'
@@ -16,30 +18,24 @@ export type TabId =
   | 'backtest'
   | 'architecture'
 
-const DIRECTION_TEXT: Record<Direction, string> = { HAWKISH: '긴축', NEUTRAL: '중립', DOVISH: '완화' }
 export const DIRECTION_COLOR: Record<Direction, string> = {
   HAWKISH: 'var(--up)',
   NEUTRAL: 'var(--hold)',
   DOVISH: 'var(--down)',
 }
 
-export function directionText(direction: Direction): string {
-  return DIRECTION_TEXT[direction]
+export function directionText(direction: Direction, lang: Lang = 'ko'): string {
+  return directionLabel(direction, lang)
 }
 
 export function DirectionBadge({ direction }: { direction: Direction }) {
-  return <span className={`badge ${direction.toLowerCase()}`}>{DIRECTION_TEXT[direction]}</span>
-}
-
-const LEVEL_TEXT: Record<AlertLevel | SignalLevel, string> = {
-  warning: '경보',
-  watch: '주의',
-  info: '참고',
-  stable: '안정',
+  const { lang } = useContext(SettingsContext)
+  return <span className={`badge ${direction.toLowerCase()}`}>{directionLabel(direction, lang)}</span>
 }
 
 export function LevelBadge({ level, label }: { level: AlertLevel | SignalLevel; label?: string }) {
-  return <span className={`badge ${level}`}>{label ?? LEVEL_TEXT[level]}</span>
+  const { lang } = useContext(SettingsContext)
+  return <span className={`badge ${level}`}>{label ?? levelLabel(level, lang)}</span>
 }
 
 const MOVE_SYMBOL: Record<Move, string> = { up: '▲', down: '▼', flat: '−' }

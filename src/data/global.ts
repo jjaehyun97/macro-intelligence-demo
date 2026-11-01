@@ -9,6 +9,8 @@ import { stressLevel, type StressLevel } from '../lib/policy'
 import { countries, type CountryCode } from './countries'
 import { getPack } from './countryPacks'
 import { buildDataset } from './dataset'
+import { levelLabel, pick, stanceLabelText, type Lang } from './i18n'
+import { trText } from './localize'
 import { agents, type OutcomePct } from './mock'
 
 /** 세계 GDP 대비 비중(%, 대략적인 예시 값). 리포트 가중치로만 쓴다. */
@@ -44,21 +46,22 @@ export interface GlobalReport {
   risks: string[]
 }
 
-const cache = new Map<CountryCode, GlobalReport>()
+const cache = new Map<string, GlobalReport>()
 
-export function buildGlobalReport(reference: CountryCode): GlobalReport {
-  const hit = cache.get(reference)
+export function buildGlobalReport(reference: CountryCode, lang: Lang = 'ko'): GlobalReport {
+  const key = `${reference}-${lang}`
+  const hit = cache.get(key)
   if (hit) return hit
 
   const rows: CountryRow[] = countries.map((c) => {
-    const ds = buildDataset(c.code, reference)
+    const ds = buildDataset(c.code, reference, lang)
     const t = ds.getTarget('BOK')
     const probs = t.horizons['3M']
     const s = countryStress(c.z)
     return {
       code: c.code,
       flag: c.flag,
-      ko: getPack(c.code).ko,
+      ko: ds.labels.countryKo,
       rateTitle: t.name,
       current: t.current,
       probs,
@@ -77,24 +80,59 @@ export function buildGlobalReport(reference: CountryCode): GlobalReport {
   const stance = stanceIndex(rows)
   const counts: Record<Bias, number> = { tightening: 0, neutral: 0, easing: 0 }
   for (const r of rows) counts[r.bias] += 1
-  const names = (b: Bias) => rows.filter((r) => r.bias === b).map((r) => r.ko).join('·') || '없음'
+  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ' })
+  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok' })
+  const names = (b: Bias) => rows.filter((r) => r.bias === b).map((r) => r.ko).join(sep) || noneWord
   const sorted = [...rows].sort((a, b) => b.stress - a.stress)
   const top = sorted[0]
   const low = sorted[sorted.length - 1]
   const wti = agents.flatMap((a) => a.indicators).find((i) => i.name === 'WTI 유가')
-  const ref = getPack(reference)
-  const levelText: Record<StressLevel, string> = { stable: '안정', watch: '주의', warning: '경보' }
+  const wtiChange = wti ? trText(wti.change, lang) : ''
+  const refName = trText(getPack(reference).ko, lang)
+  const lvlText = levelLabel(globalLevel, lang)
+  const stText = lang === 'ko' ? stanceLabel(stance) : stanceLabelText(stance, lang)
+  const stSigned = `${stance > 0 ? '+' : ''}${stance.toFixed(2)}`
 
-  const summary = [
-    `주요 ${rows.length}개 경제권(세계 GDP의 약 ${coverage}%)의 GDP 가중 경기 스트레스는 ${globalStress}점(${levelText[globalLevel]})입니다.`,
-    `향후 3개월 정책금리 기조는 완화 쪽 ${counts.easing}곳(${names('easing')}), 긴축 쪽 ${counts.tightening}곳(${names('tightening')}), 중립 ${counts.neutral}곳(${names('neutral')})입니다.`,
-    `GDP 가중 정책 기조 지수는 ${stance > 0 ? '+' : ''}${stance.toFixed(2)}로 "${stanceLabel(stance)}"입니다. 비중이 큰 ${ref.ko}의 기조가 전세계 금리와 달러 방향을 좌우합니다.`,
-    `경기 스트레스가 가장 높은 곳은 ${top.ko}(${top.stress}점, ${top.regime}), 가장 낮은 곳은 ${low.ko}(${low.stress}점, ${low.regime})입니다.`,
-    `공통 위험은 유가${wti ? `(WTI ${wti.value}, ${wti.change})` : ''}와 글로벌 기준 ${ref.ko}의 통화정책 경로입니다.`,
-  ]
+  const summary = pick(lang, {
+    ko: [
+      `주요 ${rows.length}개 경제권(세계 GDP의 약 ${coverage}%)의 GDP 가중 경기 스트레스는 ${globalStress}점(${lvlText})입니다.`,
+      `향후 3개월 정책금리 기조는 완화 쪽 ${counts.easing}곳(${names('easing')}), 긴축 쪽 ${counts.tightening}곳(${names('tightening')}), 중립 ${counts.neutral}곳(${names('neutral')})입니다.`,
+      `GDP 가중 정책 기조 지수는 ${stSigned}로 "${stText}"입니다. 비중이 큰 ${refName}의 기조가 전세계 금리와 달러 방향을 좌우합니다.`,
+      `경기 스트레스가 가장 높은 곳은 ${top.ko}(${top.stress}점, ${top.regime}), 가장 낮은 곳은 ${low.ko}(${low.stress}점, ${low.regime})입니다.`,
+      `공통 위험은 유가${wti ? `(WTI ${wti.value}, ${wtiChange})` : ''}와 글로벌 기준 ${refName}의 통화정책 경로입니다.`,
+    ],
+    en: [
+      `Across the ${rows.length} major economies (~${coverage}% of world GDP), the GDP-weighted economic stress score stands at ${globalStress} (${lvlText}).`,
+      `Over the next 3 months, policy rate stances break down into ${counts.easing} easing (${names('easing')}), ${counts.tightening} tightening (${names('tightening')}), and ${counts.neutral} neutral (${names('neutral')}).`,
+      `The GDP-weighted policy stance index is ${stSigned} ("${stText}"). Given its weight, ${refName}'s stance anchors global yields and currency direction.`,
+      `Economic stress is highest in ${top.ko} (${top.stress}, ${top.regime}) and lowest in ${low.ko} (${low.stress}, ${low.regime}).`,
+      `Shared global risks center on crude oil${wti ? ` (WTI ${wti.value}, ${wtiChange})` : ''} and the monetary policy path of benchmark economy ${refName}.`,
+    ],
+    ja: [
+      `主要${rows.length}経済圏（世界GDPの約${coverage}%）のGDP加重景気ストレスは${globalStress}点（${lvlText}）です。`,
+      `今後3か月の政策金利スタンスは緩和寄り${counts.easing}か国・地域（${names('easing')}）、引締め寄り${counts.tightening}か国・地域（${names('tightening')}）、中立${counts.neutral}か国・地域（${names('neutral')}）です。`,
+      `GDP加重政策スタンス指数は${stSigned}で「${stText}」です。比重の大きい${refName}のスタンスが世界の金利とドルの方向を左右します。`,
+      `景気ストレスが最も高いのは${top.ko}（${top.stress}点、${top.regime}）、最も低いのは${low.ko}（${low.stress}点、${low.regime}）です。`,
+      `共通リスクは原油価格${wti ? `（WTI ${wti.value}、${wtiChange}）` : ''}とグローバル基準${refName}の金融政策パスです。`,
+    ],
+    zh: [
+      `主要${rows.length}个经济体（占全球GDP约${coverage}%）的GDP加权经济压力评分为${globalStress}分（${lvlText}）。`,
+      `未来3个月政策利率取向中，偏宽松${counts.easing}个（${names('easing')}）、偏紧缩${counts.tightening}个（${names('tightening')}）、中性${counts.neutral}个（${names('neutral')}）。`,
+      `GDP加权政策取向指数为${stSigned}，属于“${stText}”。权重较大的${refName}货币政策取向主导着全球利率与汇率走势。`,
+      `经济压力最高的是${top.ko}（${top.stress}分，${top.regime}），最低的是${low.ko}（${low.stress}分，${low.regime}）。`,
+      `共同风险来自油价${wti ? `（WTI ${wti.value}，${wtiChange}）` : ''}以及全球基准${refName}的货币政策路径。`,
+    ],
+    tr: [
+      `Başlıca ${rows.length} ekonominin (dünya GSYH’sinin yaklaşık %${coverage}’i) GSYH ağırlıklı ekonomik stres puanı ${globalStress} (${lvlText}) düzeyindedir.`,
+      `Önümüzdeki 3 ayda politika faizi duruşu: ${counts.easing} gevşeme (${names('easing')}), ${counts.tightening} sıkılaşma (${names('tightening')}) ve ${counts.neutral} nötr (${names('neutral')}).`,
+      `GSYH ağırlıklı politika duruş endeksi ${stSigned} ile "${stText}" seviyesindedir. Ağırlığı yüksek olan ${refName} duruşu küresel faiz ve kur yönünü belirler.`,
+      `Ekonomik stresin en yüksek olduğu ekonomi ${top.ko} (${top.stress} puan, ${top.regime}), en düşük olduğu ekonomi ${low.ko} (${low.stress} puan, ${low.regime}).`,
+      `Ortak riskler petrol fiyatları${wti ? ` (WTI ${wti.value}, ${wtiChange})` : ''} ve küresel referans ${refName} para politikası patikasıdır.`,
+    ],
+  })
   const risks = rows.filter((r) => r.topRisk).map((r) => `${r.ko}: ${r.topRisk}`)
 
-  const report: GlobalReport = { reference, rows, coverage, globalStress, globalLevel, stance, stanceText: stanceLabel(stance), counts, summary, risks }
-  cache.set(reference, report)
+  const report: GlobalReport = { reference, rows, coverage, globalStress, globalLevel, stance, stanceText: stText, counts, summary, risks }
+  cache.set(key, report)
   return report
 }

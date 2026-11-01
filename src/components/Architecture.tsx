@@ -1,5 +1,8 @@
 import { Fragment } from 'react'
-import { pipelineSources, roadmap, type SourceStatus } from '../data/mock'
+import { pick, sourceStatusLabel } from '../data/i18n'
+import { trText } from '../data/localize'
+import { pipelineSources, roadmap } from '../data/mock'
+import { useSettings } from './Settings'
 import { SectionTitle } from './ui'
 
 type Tone = 'accent' | 'local'
@@ -17,8 +20,6 @@ const LAYERS: { name: string; boxes: { label: string; tone?: Tone }[] }[] = [
 ]
 
 const LOCAL_BOXES = ['로컬 LLM 워커 (뉴스 1차 분류·요약)', 'RSI 루프 · 오차 분석', '평가 게이트 통과 시에만 반영']
-
-const STATUS_TEXT: Record<SourceStatus, string> = { ok: '정상', delayed: '지연', planned: '예정' }
 
 /** design.md "인프라 경우의 수" 표와 같은 내용. 어느 구성에서도 화면 기능은 같다. */
 export const INFRA_MODES = [
@@ -100,22 +101,43 @@ const OBSERVATION_SAMPLE = JSON.stringify(
 )
 
 export function Architecture() {
+  const { lang } = useSettings()
+  
+  const tr = (s: string) => trText(s, lang)
+
   return (
     <>
-      <SectionTitle title="시스템 구조" desc="데이터와 판단을 분리해 재현 가능한 예측을 만드는 구조입니다." />
+      <SectionTitle
+        title={pick(lang, { ko: '시스템 구조', en: 'System Architecture', ja: 'システム構造', zh: '系统架构', tr: 'Sistem Mimarisi' })}
+        desc={pick(lang, {
+          ko: '데이터와 판단을 분리해 재현 가능한 예측을 만드는 구조입니다.',
+          en: 'Decouples deterministic data processing from LLM reasoning to ensure reproducible, auditable forecasts.',
+          ja: 'データと推論判断を分離し、再現可能な予測を実現するアーキテクチャです。',
+          zh: '将数据计算与大模型推理分离，确保预测结果可复现、可审计。',
+          tr: 'Tekrarlanabilir tahminler üretmek için deterministik veri işlemeyi LLM muhakemesinden ayıran yapı.',
+        })}
+      />
       <div className="grid grid-wide">
         <div className="card">
-          <h3>레이어별 구성 (AWS 기준)</h3>
+          <h3>
+            {pick(lang, {
+              ko: '레이어별 구성 (AWS 기준)',
+              en: 'Layered Architecture (AWS Reference)',
+              ja: 'レイヤー別構成（AWS基準）',
+              zh: '分层架构（基于 AWS）',
+              tr: 'Katmanlı Mimari (AWS Referanslı)',
+            })}
+          </h3>
           <div className="layers">
             {LAYERS.map((layer, i) => (
               <Fragment key={layer.name}>
                 {i > 0 && <div className="layer-arrow">↓</div>}
                 <div className="layer">
-                  <span className="layer-name">{layer.name}</span>
+                  <span className="layer-name">{tr(layer.name)}</span>
                   <div className="layer-boxes">
                     {layer.boxes.map((b) => (
                       <span key={b.label} className={`box${b.tone ? ` ${b.tone}` : ''}`}>
-                        {b.label}
+                        {tr(b.label)}
                       </span>
                     ))}
                   </div>
@@ -127,11 +149,19 @@ export function Architecture() {
 
         <div className="stack-col">
           <div className="card">
-            <h3>클라우드-로컬 하이브리드</h3>
+            <h3>
+              {pick(lang, {
+                ko: '클라우드-로컬 하이브리드',
+                en: 'Cloud–Local Hybrid Split',
+                ja: 'クラウド・ローカルハイブリッド',
+                zh: '云端—本地混合架构',
+                tr: 'Bulut–Yerel Hibrit Yapı',
+              })}
+            </h3>
             <div className="layer-boxes" style={{ marginBottom: 12 }}>
               {LOCAL_BOXES.map((b) => (
                 <span key={b} className="box local">
-                  {b}
+                  {tr(b)}
                 </span>
               ))}
             </div>
@@ -139,29 +169,37 @@ export function Architecture() {
               <table>
                 <thead>
                   <tr>
-                    <th>작업</th>
-                    <th>담당</th>
-                    <th>이유</th>
+                    <th>{pick(lang, { ko: '작업', en: 'Workload', ja: '作業', zh: '任务', tr: 'İş Yükü' })}</th>
+                    <th>{pick(lang, { ko: '담당', en: 'Handled By', ja: '担当', zh: '执行方', tr: 'Sorumlu' })}</th>
+                    <th>{pick(lang, { ko: '이유', en: 'Rationale', ja: '理由', zh: '原因', tr: 'Gerekçe' })}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {HYBRID.map((h) => (
                     <tr key={h.who}>
-                      <td style={{ whiteSpace: 'normal' }}>{h.task}</td>
-                      <td>{h.who}</td>
-                      <td className="muted">{h.why}</td>
+                      <td style={{ whiteSpace: 'normal' }}>{tr(h.task)}</td>
+                      <td>{tr(h.who)}</td>
+                      <td className="muted">{tr(h.why)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="note">목표: 반복 작업을 로컬로 옮겨 클라우드 LLM 운영 비용을 70% 이상 줄입니다.</p>
+            <p className="note">
+              {pick(lang, {
+                ko: '목표: 반복 작업을 로컬로 옮겨 클라우드 LLM 운영 비용을 70% 이상 줄입니다.',
+                en: 'Goal: Offload high-frequency triage to local workers, cutting cloud LLM operating costs by over 70%.',
+                ja: '目標: 反復作業をローカルに移し、クラウドLLMの運用コストを70%以上削減します。',
+                zh: '目标：将高频重复任务卸载至本地运行，降低70%以上的云端LLM运营成本。',
+                tr: 'Hedef: Tekrarlayan işleri yerele taşıyarak bulut LLM işletim maliyetini %70’in üzerinde azaltmak.',
+              })}
+            </p>
           </div>
           <div className="card">
-            <h3>보안·운영</h3>
+            <h3>{pick(lang, { ko: '보안·운영', en: 'Security & Operations', ja: 'セキュリティ・運用', zh: '安全与运维', tr: 'Güvenlik ve Operasyon' })}</h3>
             <ul>
               {SECURITY.map((s) => (
-                <li key={s}>{s}</li>
+                <li key={s}>{tr(s)}</li>
               ))}
             </ul>
           </div>
@@ -169,55 +207,83 @@ export function Architecture() {
       </div>
 
       <div className="card section-gap">
-        <h3>인프라 경우의 수와 기능 보장</h3>
+        <h3>
+          {pick(lang, {
+            ko: '인프라 경우의 수와 기능 보장',
+            en: 'Infrastructure Deployment Modes & Feature Parity',
+            ja: 'インフラ構成オプションと機能保証',
+            zh: '基础设施部署模式与功能保障',
+            tr: 'Altyapı Seçenekleri ve İşlev Garantisi',
+          })}
+        </h3>
         <p className="small muted">
-          LLM·클라우드는 공통 인터페이스(LLM Provider) 뒤에 두고 설정으로 바꿉니다. 화면은 REST API와 직전 정상 결과(스냅샷)에만 의존하므로, 어느 구성이든 모든 탭이 동작합니다.
+          {pick(lang, {
+            ko: 'LLM·클라우드는 공통 인터페이스(LLM Provider) 뒤에 두고 설정으로 바꿉니다. 화면은 REST API와 직전 정상 결과(스냅샷)에만 의존하므로, 어느 구성이든 모든 탭이 동작합니다.',
+            en: 'LLMs and cloud services sit behind a unified LLM Provider interface switched via configuration. Because the UI relies solely on the REST API and last-known-good snapshots, every tab functions identically across all modes.',
+            ja: 'LLM・クラウドは共通インターフェース（LLM Provider）の背後に置き、設定で切り替えます。画面はREST APIと直前の正常スナップショットのみに依存するため、どの構成でも全タブが動作します。',
+            zh: '大模型与云服务封装在统一的 LLM Provider 接口之后，通过配置切换。前端仅依赖 REST API 与最近一次正常快照，因此任何部署模式下所有标签页均可正常工作。',
+            tr: 'LLM ve bulut servisleri ortak bir arayüz (LLM Provider) arkasında yapılandırmayla değiştirilir. Ekran yalnızca REST API ve son geçerli anlık görüntüye dayandığından tüm sekmeler her seçenekte çalışır.',
+          })}
         </p>
         <div className="table-wrap">
           <table className="wrap-cells">
             <thead>
               <tr>
-                <th>구성</th>
-                <th>수집·연산</th>
-                <th>뉴스 1차 분류</th>
-                <th>에이전트 해석·리포트</th>
-                <th>외부 리서치 보강</th>
-                <th>달라지는 점</th>
+                <th>{pick(lang, { ko: '구성', en: 'Mode', ja: '構成', zh: '配置模式', tr: 'Yapılandırma' })}</th>
+                <th>{pick(lang, { ko: '수집·연산', en: 'Ingest & Compute', ja: '収集・演算', zh: '采集与计算', tr: 'Toplama ve Hesaplama' })}</th>
+                <th>{pick(lang, { ko: '뉴스 1차 분류', en: 'News Triage', ja: 'ニュース一次分類', zh: '新闻初筛', tr: 'Haber Ön Sınıflandırma' })}</th>
+                <th>{pick(lang, { ko: '에이전트 해석·리포트', en: 'Agent Reasoning & Reports', ja: 'エージェント解釈・レポート', zh: '智能体推理与报告', tr: 'Ajan Yorumu ve Rapor' })}</th>
+                <th>{pick(lang, { ko: '외부 리서치 보강', en: 'External Research Ingest', ja: '外部リサーチ補強', zh: '外部研究增强', tr: 'Dış Araştırma Desteği' })}</th>
+                <th>{pick(lang, { ko: '달라지는 점', en: 'Trade-offs', ja: '違い・トレードオフ', zh: '权衡与差异', tr: 'Farklar' })}</th>
               </tr>
             </thead>
             <tbody>
               {INFRA_MODES.map((m) => (
                 <tr key={m.name}>
                   <td>
-                    <strong>{m.name}</strong>
+                    <strong>{tr(m.name)}</strong>
                   </td>
-                  <td>{m.collect}</td>
-                  <td>{m.triage}</td>
-                  <td>{m.reasoning}</td>
-                  <td>{m.research}</td>
-                  <td className="muted">{m.tradeoff}</td>
+                  <td>{tr(m.collect)}</td>
+                  <td>{tr(m.triage)}</td>
+                  <td>{tr(m.reasoning)}</td>
+                  <td>{tr(m.research)}</td>
+                  <td className="muted">{tr(m.tradeoff)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="note">
-          어떤 경로가 실패해도 화면은 직전 정상 결과를 "갱신 지연" 표시와 함께 보여줍니다. Gemini Deep Research 보고서는 보조 근거로만 쓰고, 공식 통계 수치를 덮어쓰지 않습니다.
+          {pick(lang, {
+            ko: '어떤 경로가 실패해도 화면은 직전 정상 결과를 "갱신 지연" 표시와 함께 보여줍니다. Gemini Deep Research 보고서는 보조 근거로만 쓰고, 공식 통계 수치를 덮어쓰지 않습니다.',
+            en: 'If any upstream job fails, the UI serves the last verified snapshot flagged as "Delayed." Gemini Deep Research reports are used strictly as supplementary context and never overwrite official statistical releases.',
+            ja: 'どの経路が失敗しても画面は直前の正常結果を「更新遅延」表示とともに表示します。Gemini Deep Researchレポートは補助根拠としてのみ使用し、公式統計数値を上書きしません。',
+            zh: '即便任一上游链路失败，界面仍会展示最近一次正常结果并标注“更新延迟”。Gemini Deep Research 报告仅作为辅助依据，绝不覆盖官方统计数据。',
+            tr: 'Herhangi bir adım başarısız olsa bile ekran son geçerli sonucu "Gecikmeli" etiketiyle gösterir. Gemini Deep Research raporları yalnızca ek kanıt olarak kullanılır, resmi istatistiklerin üzerine yazılmaz.',
+          })}
         </p>
       </div>
 
       <div className="card">
-        <h3>데이터 수집 현황 (예시)</h3>
+        <h3>
+          {pick(lang, {
+            ko: '데이터 수집 현황 (예시)',
+            en: 'Data Ingestion Pipeline Status (Sample)',
+            ja: 'データ収集状況（例示）',
+            zh: '数据采集状态（示例）',
+            tr: 'Veri Toplama Durumu (Örnek)',
+          })}
+        </h3>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>엔진</th>
-                <th>소스</th>
-                <th>수집 항목</th>
-                <th>주기</th>
-                <th>상태</th>
-                <th>마지막 실행</th>
+                <th>{pick(lang, { ko: '엔진', en: 'Engine', ja: 'エンジン', zh: '引擎', tr: 'Motor' })}</th>
+                <th>{pick(lang, { ko: '소스', en: 'Source', ja: 'ソース', zh: '数据源', tr: 'Kaynak' })}</th>
+                <th>{pick(lang, { ko: '수집 항목', en: 'Collected Series', ja: '収集項目', zh: '采集项目', tr: 'Toplanan Veriler' })}</th>
+                <th>{pick(lang, { ko: '주기', en: 'Schedule', ja: '周期', zh: '频率', tr: 'Sıklık' })}</th>
+                <th>{pick(lang, { ko: '상태', en: 'Status', ja: '状態', zh: '状态', tr: 'Durum' })}</th>
+                <th>{pick(lang, { ko: '마지막 실행', en: 'Last Run', ja: '最終実行', zh: '最近运行', tr: 'Son Çalışma' })}</th>
               </tr>
             </thead>
             <tbody>
@@ -226,43 +292,67 @@ export function Architecture() {
                   <td>
                     <span className="badge plain">{s.engine}</span>
                   </td>
-                  <td>{s.name}</td>
+                  <td>{tr(s.name)}</td>
                   <td className="muted" style={{ whiteSpace: 'normal', minWidth: 220 }}>
-                    {s.items}
+                    {tr(s.items)}
                   </td>
-                  <td>{s.schedule}</td>
+                  <td>{tr(s.schedule)}</td>
                   <td>
-                    <span className={`badge ${s.status}`}>{STATUS_TEXT[s.status]}</span>
+                    <span className={`badge ${s.status}`}>{sourceStatusLabel(s.status, lang)}</span>
                   </td>
-                  <td className="muted">{s.lastRun}</td>
+                  <td className="muted">{tr(s.lastRun)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="note">신뢰도 순서는 공식 통계 → 시장 가격 → 뉴스입니다. 이용조건을 확인한 소스만 수집합니다.</p>
+        <p className="note">
+          {pick(lang, {
+            ko: '신뢰도 순서는 공식 통계 → 시장 가격 → 뉴스입니다. 이용조건을 확인한 소스만 수집합니다.',
+            en: 'Source hierarchy: Official Statistics → Market Prices → News. Only sources with verified terms of use are ingested.',
+            ja: '信頼度の順序は 公式統計 → 市場価格 → ニュース です。利用規約を確認したソースのみを収集します。',
+            zh: '可信度优先级为：官方统计 → 市场价格 → 新闻。仅采集已确认使用条款的数据源。',
+            tr: 'Güvenilirlik sırası: Resmi İstatistikler → Piyasa Fiyatları → Haberler. Yalnızca kullanım koşulları doğrulanmış kaynaklar toplanır.',
+          })}
+        </p>
       </div>
 
       <div className="grid grid-2">
         <div className="card">
-          <h3>구축 로드맵</h3>
+          <h3>{pick(lang, { ko: '구축 로드맵', en: 'Implementation Roadmap', ja: '構築ロードマップ', zh: '建设路线图', tr: 'Uygulama Yol Haritası' })}</h3>
           <div className="stack-col">
             {roadmap.map((r) => (
               <div key={r.phase} className="row between">
                 <span>
                   <strong>
-                    {r.phase}. {r.name}
+                    {r.phase}. {tr(r.name)}
                   </strong>{' '}
-                  <span className="small muted">{r.desc}</span>
+                  <span className="small muted">{tr(r.desc)}</span>
                 </span>
-                <span className={`badge ${r.scope === 'MVP' ? 'brand' : 'plain'}`}>{r.scope}</span>
+                <span className={`badge ${r.scope === 'MVP' ? 'brand' : 'plain'}`}>{tr(r.scope)}</span>
               </div>
             ))}
           </div>
         </div>
         <div className="card">
-          <h3>Vintage 관측값 스키마 예시</h3>
-          <p className="small muted">발표 시점 데이터를 덮어쓰지 않고 버전으로 쌓아야 미래 정보 누출 없이 백테스트할 수 있습니다.</p>
+          <h3>
+            {pick(lang, {
+              ko: 'Vintage 관측값 스키마 예시',
+              en: 'Point-in-Time (Vintage) Observation Schema',
+              ja: 'Vintage 観測値スキーマ例',
+              zh: 'Vintage 观测值模式示例',
+              tr: 'Vintage Gözlem Şeması Örneği',
+            })}
+          </h3>
+          <p className="small muted">
+            {pick(lang, {
+              ko: '발표 시점 데이터를 덮어쓰지 않고 버전으로 쌓아야 미래 정보 누출 없이 백테스트할 수 있습니다.',
+              en: 'Storing each release as an immutable vintage rather than overwriting prior values prevents look-ahead leakage in backtesting.',
+              ja: '発表時点のデータを上書きせずバージョンとして蓄積することで、将来情報の漏洩なしにバックテストが可能になります。',
+              zh: '将每次发布的数据按版本追加保存而非覆盖，才能在回测中避免未来信息泄露。',
+              tr: 'Yayınlanma anındaki verilerin üzerine yazmak yerine sürüm olarak saklamak, geriye dönük testlerde gelecek bilgi sızıntısını önler.',
+            })}
+          </p>
           <pre className="code">{OBSERVATION_SAMPLE}</pre>
         </div>
       </div>

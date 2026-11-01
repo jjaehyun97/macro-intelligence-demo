@@ -3,7 +3,7 @@ import App, { TABS } from '../App'
 import { countryStress } from '../lib/country'
 import { midpoint } from '../lib/markets'
 import { countries, countryName, getCountry, isCountryCode, REFERENCE_CODES } from './countries'
-import { DICTS, isLang, LANGS, tabKey, translate } from './i18n'
+import { DICTS, isLang, LANGS, tabKey, translate, type Lang } from './i18n'
 import { buildWatchAsset, marketAssets, searchCatalog, watchCatalog } from './markets'
 import { scenarios } from './mock'
 
@@ -28,12 +28,14 @@ describe('i18n', () => {
 })
 
 describe('countries', () => {
-  it('have unique codes, valid stress inputs and a Korean/English headline', () => {
+  it('have unique codes, valid stress inputs and headlines in all 5 languages', () => {
     expect(new Set(countries.map((c) => c.code)).size).toBe(countries.length)
     for (const c of countries) {
       expect(() => countryStress(c.z)).not.toThrow()
-      expect(c.headline.ko.length).toBeGreaterThan(0)
-      expect(c.headline.en.length).toBeGreaterThan(0)
+      for (const l of LANGS) {
+        expect(c.headline[l.id].length).toBeGreaterThan(0)
+        if (l.id !== 'ko') expect(c.headline[l.id]).not.toMatch(/[가-힣]/)
+      }
     }
   })
 
@@ -62,12 +64,15 @@ describe('watchlist catalog', () => {
       expect(baseIds.has(w.base)).toBe(true)
       const asset = buildWatchAsset(w)
       for (const s of scenarios) expect(() => midpoint(asset.scenarios[s.id])).not.toThrow()
+      const enAsset = buildWatchAsset(w, 'en')
+      expect(JSON.stringify(enAsset)).not.toMatch(/[가-힣]/)
     }
   })
 
   it('searches by name or ticker, case-insensitively, and trims long input', () => {
     expect(searchCatalog('nvda').map((w) => w.id)).toEqual(['nvda'])
     expect(searchCatalog('삼성').map((w) => w.id)).toEqual(['samsung'])
+    expect(searchCatalog('Samsung', 'en').map((w) => w.id)).toEqual(['samsung'])
     expect(searchCatalog('   ')).toHaveLength(watchCatalog.length)
     expect(searchCatalog('zzzz-not-listed')).toHaveLength(0)
     expect(searchCatalog('a'.repeat(500))).toHaveLength(0)
@@ -83,7 +88,7 @@ describe('App with settings (SSR)', () => {
     const html = renderToString(<App initialTab="markets" initialSettings={{ lang: 'en' }} />)
     expect(html).toContain('sample (mock) data')
     expect(html).toContain('Add to watchlist')
-    expect(html).toContain('Analysis text is shown in the Korean original')
+    expect(html).toContain('All tabs and analysis texts are displayed in English.')
   })
 
   it('shows the selected country against the benchmark', () => {
@@ -97,4 +102,25 @@ describe('App with settings (SSR)', () => {
   it.each(LANGS.map((l) => l.id))('renders every tab in %s without throwing', (lang) => {
     for (const tab of TABS) expect(() => renderToString(<App initialTab={tab.id} initialSettings={{ lang, country: 'JP' }} />)).not.toThrow()
   })
+
+  it.each(['en', 'ja', 'zh', 'tr'] as Lang[])(
+    'leaves zero Hangul characters in any tab when lang is %s',
+    (lang) => {
+      const pairs = [
+        { country: 'KR', reference: 'US' },
+        { country: 'JP', reference: 'US' },
+        { country: 'TR', reference: 'EU' },
+        { country: 'US', reference: 'US' },
+      ] as const
+      for (const pair of pairs) {
+        for (const tab of TABS) {
+          const html = renderToString(
+            <App initialTab={tab.id} initialSettings={{ lang, country: pair.country, reference: pair.reference }} />,
+          ).replace(/<option value="ko">한국어<\/option>/g, '')
+          const match = html.match(/[가-힣]+/g)
+          expect(match, `Hangul found in lang=${lang} tab=${tab.id} (${pair.country}/${pair.reference}): ${match?.slice(0, 5).join(', ')}`).toBeNull()
+        }
+      }
+    },
+  )
 })

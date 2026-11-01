@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { expectedImpact, impactLabel, type ImpactLabel } from '../lib/policy'
+import { impactLabelText, pick } from '../data/i18n'
 import type { ScenarioId } from '../data/mock'
 import type { Occupation } from '../data/policy'
-import { useData } from './Settings'
+import { expectedImpact, impactLabel, type ImpactLabel } from '../lib/policy'
+import { useData, useSettings } from './Settings'
 import { SectionTitle, Segmented } from './ui'
 
 type View = 'expected' | ScenarioId
 
-const LABEL_TEXT: Record<ImpactLabel, string> = { favorable: '유리', neutral: '중립', unfavorable: '불리' }
 const LABEL_CLASS: Record<ImpactLabel, string> = { favorable: 'ok', neutral: 'plain', unfavorable: 'warning' }
 
 function futureScore(o: Occupation, view: View, scenarioProbs: Record<ScenarioId, number>): number {
@@ -19,8 +19,9 @@ function formatScore(score: number): string {
 }
 
 function ImpactBadge({ score }: { score: number }) {
+  const { lang } = useSettings()
   const label = impactLabel(score)
-  return <span className={`badge ${LABEL_CLASS[label]}`}>{`${LABEL_TEXT[label]} ${formatScore(score)}`}</span>
+  return <span className={`badge ${LABEL_CLASS[label]}`}>{`${impactLabelText(label, lang)} ${formatScore(score)}`}</span>
 }
 
 /** −2 ~ +2 점수를 가운데 0 기준 막대로 그린다. */
@@ -37,10 +38,21 @@ function ScoreBar({ score }: { score: number }) {
 export function Occupations() {
   const [view, setView] = useState<View>('expected')
   const { getTarget, scenarios, occupations, isBase, labels } = useData()
+  const { lang } = useSettings()
+  
   const scenarioProbs = Object.fromEntries(scenarios.map((s) => [s.id, s.prob])) as Record<ScenarioId, number>
   const bok = getTarget('BOK')
   const viewOptions = [
-    { value: 'expected' as View, label: '확률 가중 기대' },
+    {
+      value: 'expected' as View,
+      label: pick(lang, {
+        ko: '확률 가중 기대',
+        en: 'Prob-Weighted Expected',
+        ja: '確率加重期待',
+        zh: '概率加权预期',
+        tr: 'Olasılık Ağırlıklı Beklenti',
+      }),
+    },
     ...scenarios.map((s) => ({ value: s.id as View, label: `${s.ko} ${s.prob}%` })),
   ]
   const selected = view === 'expected' ? null : scenarios.find((s) => s.id === view)
@@ -49,35 +61,63 @@ export function Occupations() {
     .sort((a, b) => b.future - a.future)
   const winners = rows.filter((r) => impactLabel(r.future) === 'favorable')
   const losers = rows.filter((r) => impactLabel(r.future) === 'unfavorable')
+  const noneText = pick(lang, { ko: '없음', en: 'None', ja: 'なし', zh: '无', tr: 'Yok' })
 
   return (
     <>
       <SectionTitle
-        title="직업군별 금리 영향"
-        desc={`현재 ${isBase ? '기준금리' : `${labels.countryKo} ${labels.rateName}`} ${bok.current}에서 유리·불리한 직업군과, 앞으로 12개월 금리 경로에 따라 달라지는 영향, 직업군별 대응 방법입니다.${isBase ? '' : ' 현재 점수는 실질금리(정책금리 − 물가) 수준으로 조정한 예시이며, 문장은 한국 원문 템플릿입니다.'}`}
+        title={pick(lang, { ko: '직업군별 금리 영향', en: 'Rate Impact by Occupation', ja: '職業別の金利影響', zh: '各职业群体的利率影响', tr: 'Meslek Gruplarına Göre Faiz Etkisi' })}
+        desc={pick(lang, {
+          ko: `현재 ${isBase ? '기준금리' : `${labels.countryKo} ${labels.rateName}`} ${bok.current}에서 유리·불리한 직업군과, 앞으로 12개월 금리 경로에 따라 달라지는 영향, 직업군별 대응 방법입니다.${isBase ? '' : ' 현재 점수는 실질금리(정책금리 − 물가) 수준으로 조정한 예시입니다.'}`,
+          en: `Which occupations face tailwinds or headwinds at the current ${isBase ? 'Base Rate' : `${labels.countryKo} ${labels.rateName}`} (${bok.current}), how impacts shift over the 12-month rate path, and practical responses.${isBase ? '' : ' Current scores are adjusted for the real policy rate (policy rate minus inflation).'}`,
+          ja: `現在の${isBase ? '基準金利' : `${labels.countryKo} ${labels.rateName}`}（${bok.current}）で有利・不利な職業群と、今後12か月の金利経路による影響変化、職業別の対応策です。${isBase ? '' : '現在のスコアは実質金利（政策金利 − 物価）水準で調整した例示です。'}`,
+          zh: `展示在当前${isBase ? '基准利率' : `${labels.countryKo}${labels.rateName}`}（${bok.current}）下有利与不利的职业群体、未来12个月随利率路径变化的影响及应对策略。${isBase ? '' : '当前评分为按实际利率（政策利率 − 通胀）水平调整的示例。'}`,
+          tr: `Mevcut ${isBase ? 'politika faizi' : `${labels.countryKo} ${labels.rateName}`} (${bok.current}) düzeyinde avantajlı ve dezavantajlı meslek grupları, 12 aylık faiz patikasına göre değişen etkiler ve meslek bazında öneriler.${isBase ? '' : ' Mevcut puanlar reel faiz (politika faizi − enflasyon) düzeyine göre uyarlanmıştır.'}`,
+        })}
       />
 
       <div className="card">
         <div className="card-head">
-          <h3>미래 금리 경로 선택</h3>
-          <Segmented label="시나리오 선택" value={view} onChange={setView} options={viewOptions} />
+          <h3>{pick(lang, { ko: '미래 금리 경로 선택', en: 'Select Future Rate Path', ja: '将来の金利経路を選択', zh: '选择未来利率路径', tr: 'Gelecek Faiz Patikasını Seçin' })}</h3>
+          <Segmented
+            label={pick(lang, { ko: '시나리오 선택', en: 'Select Scenario', ja: 'シナリオ選択', zh: '选择情景', tr: 'Senaryo Seçimi' })}
+            value={view}
+            onChange={setView}
+            options={viewOptions}
+          />
         </div>
         <p className="small muted">
           {selected
-            ? `${selected.ko}: ${selected.summary} (12개월 후 ${selected.ratePath[12].toFixed(2)}%)`
-            : `4개 시나리오 점수를 각 시나리오 확률(동결 ${scenarioProbs.BASE}% · 인상 ${scenarioProbs.HAWKISH}% · 인하 ${scenarioProbs.DOVISH}% · 위기 ${scenarioProbs.CRISIS}%)로 가중 평균했습니다.`}
+            ? pick(lang, {
+                ko: `${selected.ko}: ${selected.summary} (12개월 후 ${selected.ratePath[12].toFixed(2)}%)`,
+                en: `${selected.ko}: ${selected.summary} (${selected.ratePath[12].toFixed(2)}% in 12M)`,
+                ja: `${selected.ko}: ${selected.summary}（12か月後 ${selected.ratePath[12].toFixed(2)}%）`,
+                zh: `${selected.ko}：${selected.summary}（12个月后 ${selected.ratePath[12].toFixed(2)}%）`,
+                tr: `${selected.ko}: ${selected.summary} (12 ay sonra %${selected.ratePath[12].toFixed(2)})`,
+              })
+            : pick(lang, {
+                ko: `4개 시나리오 점수를 각 시나리오 확률(동결 ${scenarioProbs.BASE}% · 인상 ${scenarioProbs.HAWKISH}% · 인하 ${scenarioProbs.DOVISH}% · 위기 ${scenarioProbs.CRISIS}%)로 가중 평균했습니다.`,
+                en: `Weighted average across the 4 scenarios by probability (Hold ${scenarioProbs.BASE}% · Hike ${scenarioProbs.HAWKISH}% · Cut ${scenarioProbs.DOVISH}% · Crisis ${scenarioProbs.CRISIS}%).`,
+                ja: `4つのシナリオスコアを各シナリオ確率（据置 ${scenarioProbs.BASE}%・利上げ ${scenarioProbs.HAWKISH}%・利下げ ${scenarioProbs.DOVISH}%・危機 ${scenarioProbs.CRISIS}%）で加重平均しました。`,
+                zh: `将4个情景评分按各情景概率（维持 ${scenarioProbs.BASE}% · 加息 ${scenarioProbs.HAWKISH}% · 降息 ${scenarioProbs.DOVISH}% · 危机 ${scenarioProbs.CRISIS}%）加权平均。`,
+                tr: `4 senaryo puanı senaryo olasılıklarıyla (Sabit %${scenarioProbs.BASE} · Artış %${scenarioProbs.HAWKISH} · İndirim %${scenarioProbs.DOVISH} · Kriz %${scenarioProbs.CRISIS}) ağırlıklandırılmıştır.`,
+              })}
         </p>
         <div className="grid grid-2 section-gap">
           <div>
-            <p className="small muted">유리해지는 직업군</p>
+            <p className="small muted">
+              {pick(lang, { ko: '유리해지는 직업군', en: 'Occupations Positioned Favorably', ja: '有利になる職業群', zh: '处境有利的职业群', tr: 'Avantajlı Konumdaki Meslekler' })}
+            </p>
             <div className="row" style={{ marginTop: 6 }}>
-              {winners.length ? winners.map((r) => <span key={r.o.id} className="badge ok">{r.o.name}</span>) : <span className="faint small">없음</span>}
+              {winners.length ? winners.map((r) => <span key={r.o.id} className="badge ok">{r.o.name}</span>) : <span className="faint small">{noneText}</span>}
             </div>
           </div>
           <div>
-            <p className="small muted">불리해지는 직업군</p>
+            <p className="small muted">
+              {pick(lang, { ko: '불리해지는 직업군', en: 'Occupations Facing Headwinds', ja: '不利になる職業群', zh: '处境不利的职业群', tr: 'Dezavantajlı Konumdaki Meslekler' })}
+            </p>
             <div className="row" style={{ marginTop: 6 }}>
-              {losers.length ? losers.map((r) => <span key={r.o.id} className="badge warning">{r.o.name}</span>) : <span className="faint small">없음</span>}
+              {losers.length ? losers.map((r) => <span key={r.o.id} className="badge warning">{r.o.name}</span>) : <span className="faint small">{noneText}</span>}
             </div>
           </div>
         </div>
@@ -87,10 +127,10 @@ export function Occupations() {
         <table>
           <thead>
             <tr>
-              <th>직업군</th>
-              <th>현재 ({bok.current})</th>
-              <th>12개월 후</th>
-              <th>변화</th>
+              <th>{pick(lang, { ko: '직업군', en: 'Occupation Group', ja: '職業群', zh: '职业群体', tr: 'Meslek Grubu' })}</th>
+              <th>{pick(lang, { ko: `현재 (${bok.current})`, en: `Current (${bok.current})`, ja: `現在 (${bok.current})`, zh: `当前 (${bok.current})`, tr: `Mevcut (${bok.current})` })}</th>
+              <th>{pick(lang, { ko: '12개월 후', en: 'In 12 Months', ja: '12か月後', zh: '12个月后', tr: '12 Ay Sonra' })}</th>
+              <th>{pick(lang, { ko: '변화', en: 'Change', ja: '変化', zh: '变化', tr: 'Değişim' })}</th>
             </tr>
           </thead>
           <tbody>
@@ -112,17 +152,38 @@ export function Occupations() {
                     </div>
                   </td>
                   <td className={diff > 0.05 ? 'move-up-good' : diff < -0.05 ? 'move-down-bad' : 'muted'}>
-                    {diff > 0.05 ? `▲ 개선 ${formatScore(diff)}` : diff < -0.05 ? `▼ 악화 ${formatScore(diff)}` : '− 비슷'}
+                    {diff > 0.05
+                      ? `▲ ${pick(lang, { ko: '개선', en: 'Improves', ja: '改善', zh: '改善', tr: 'İyileşir' })} ${formatScore(diff)}`
+                      : diff < -0.05
+                        ? `▼ ${pick(lang, { ko: '악화', en: 'Worsens', ja: '悪化', zh: '恶化', tr: 'Kötüleşir' })} ${formatScore(diff)}`
+                        : `− ${pick(lang, { ko: '비슷', en: 'Similar', ja: '同程度', zh: '相近', tr: 'Benzer' })}`}
                   </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-        <p className="note">점수는 −2(매우 불리) ~ +2(매우 유리)입니다. ±0.75 이상이면 유리·불리로 표시합니다.</p>
+        <p className="note">
+          {pick(lang, {
+            ko: '점수는 −2(매우 불리) ~ +2(매우 유리)입니다. ±0.75 이상이면 유리·불리로 표시합니다.',
+            en: 'Scores range from −2 (very unfavorable) to +2 (very favorable). Scores beyond ±0.75 are classified as Favorable or Unfavorable.',
+            ja: 'スコアは −2（非常に不利）〜 +2（非常に有利）です。±0.75以上を有利・不利と表示します。',
+            zh: '评分范围为 −2（非常不利）至 +2（非常有利）。超过 ±0.75 标记为有利或不利。',
+            tr: 'Puanlar −2 (çok olumsuz) ile +2 (çok olumlu) arasındadır. ±0,75 üzeri Olumlu veya Olumsuz olarak sınıflandırılır.',
+          })}
+        </p>
       </div>
 
-      <SectionTitle title="직업군별 대응 방법" desc="선택한 금리 경로 기준으로 유리한 순서입니다." />
+      <SectionTitle
+        title={pick(lang, { ko: '직업군별 대응 방법', en: 'Action Playbook by Occupation', ja: '職業別の対応方法', zh: '各职业群体应对指南', tr: 'Meslek Gruplarına Göre Eylem Rehberi' })}
+        desc={pick(lang, {
+          ko: '선택한 금리 경로 기준으로 유리한 순서입니다.',
+          en: 'Ordered from most favorable to least favorable under the selected rate path.',
+          ja: '選択した金利経路基準で有利な順です。',
+          zh: '按所选利率路径下从最有利到最不利排列。',
+          tr: 'Seçilen faiz patikasına göre en avantajlıdan başlayarak sıralanmıştır.',
+        })}
+      />
       <div className="grid grid-2">
         {rows.map(({ o, future }) => (
           <div key={o.id} className="card">
@@ -132,18 +193,18 @@ export function Occupations() {
                 <p className="tiny faint">{o.examples}</p>
               </div>
               <div className="row">
-                <span className="tiny muted">현재</span>
+                <span className="tiny muted">{pick(lang, { ko: '현재', en: 'Now', ja: '現在', zh: '当前', tr: 'Şimdi' })}</span>
                 <ImpactBadge score={o.now} />
-                <span className="tiny muted">→ 12개월</span>
+                <span className="tiny muted">{pick(lang, { ko: '→ 12개월', en: '→ 12M', ja: '→ 12か月', zh: '→ 12个月', tr: '→ 12A' })}</span>
                 <ImpactBadge score={future} />
               </div>
             </div>
             <p className="small">
-              <strong>지금: </strong>
+              <strong>{pick(lang, { ko: '지금: ', en: 'Current situation: ', ja: '現在: ', zh: '当前：', tr: 'Şu an: ' })}</strong>
               {o.whyNow}
             </p>
             <p className="small" style={{ marginTop: 6 }}>
-              <strong>앞으로: </strong>
+              <strong>{pick(lang, { ko: '앞으로: ', en: '12M outlook: ', ja: '今後: ', zh: '未来：', tr: 'İleriye dönük: ' })}</strong>
               {o.whyFuture}
             </p>
             <ul className="evidence">
@@ -151,12 +212,26 @@ export function Occupations() {
                 <li key={a}>{a}</li>
               ))}
             </ul>
-            <p className="note">{`확인할 지표: ${o.watch}`}</p>
+            <p className="note">
+              {pick(lang, {
+                ko: `확인할 지표: ${o.watch}`,
+                en: `Indicators to watch: ${o.watch}`,
+                ja: `確認すべき指標: ${o.watch}`,
+                zh: `需关注指标：${o.watch}`,
+                tr: `İzlenecek göstergeler: ${o.watch}`,
+              })}
+            </p>
           </div>
         ))}
       </div>
       <p className="note">
-        직업군 단위의 일반적인 경향이며 개인 상황(대출 규모, 고정·변동 금리, 소속 회사)에 따라 다릅니다. 특정 금융상품 가입이나 매매 권유가 아닙니다.
+        {pick(lang, {
+          ko: '직업군 단위의 일반적인 경향이며 개인 상황(대출 규모, 고정·변동 금리, 소속 회사)에 따라 다릅니다. 특정 금융상품 가입이나 매매 권유가 아닙니다.',
+          en: 'These reflect broad occupational tendencies; individual outcomes depend on personal debt levels, fixed vs. variable rate mix, and employer specifics. Not financial or career advice.',
+          ja: '職業群単位の一般的な傾向であり、個人の状況（借入規模、固定・変動金利、所属企業）によって異なります。特定の金融商品の勧誘ではありません。',
+          zh: '以上为按职业群体划分的一般趋势，具体影响因个人负债规模、固定/浮动利率结构及所在企业而异，不构成任何金融产品推荐。',
+          tr: 'Bunlar meslek grubu düzeyinde genel eğilimlerdir; bireysel sonuçlar borç büyüklüğü, sabit/değişken faiz yapısı ve çalışılan kuruma göre değişir. Finansal tavsiye değildir.',
+        })}
       </p>
     </>
   )

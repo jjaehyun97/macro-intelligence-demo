@@ -5,6 +5,8 @@
  * 시나리오 확률은 mock.ts의 BOK 3M 시나리오를 그대로 쓴다. WTI는 에이전트 지표를 참조한다.
  */
 import { deriveRanges, type Range } from '../lib/markets'
+import { pick, type Lang } from './i18n'
+import { localizeMarketAsset, trText } from './localize'
 import { agents, type Move, type ScenarioId } from './mock'
 
 export type AssetClass = 'equity' | 'crypto' | 'commodity'
@@ -227,26 +229,65 @@ export const watchCatalog: WatchItem[] = [
 export const WATCHLIST_MAX = 6
 
 /** 이름·티커 부분 일치 검색. 대소문자 무시, 공백 제거, 입력 길이 40자 제한. */
-export function searchCatalog(query: string): WatchItem[] {
+export function searchCatalog(query: string, lang: Lang = 'ko'): WatchItem[] {
   const q = query.trim().slice(0, 40).toLowerCase()
   if (!q) return watchCatalog
-  return watchCatalog.filter((w) => w.name.toLowerCase().includes(q) || w.ticker.toLowerCase().includes(q))
+  return watchCatalog.filter(
+    (w) =>
+      w.name.toLowerCase().includes(q) ||
+      trText(w.name, lang).toLowerCase().includes(q) ||
+      w.ticker.toLowerCase().includes(q),
+  )
 }
 
-export function buildWatchAsset(item: WatchItem): MarketAsset {
-  const base = marketAssets.find((a) => a.id === item.base)
-  if (!base) throw new Error(`unknown base asset: ${item.base}`)
+export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset {
+  const rawBase = marketAssets.find((a) => a.id === item.base)
+  if (!rawBase) throw new Error(`unknown base asset: ${item.base}`)
+  const base = lang === 'ko' ? rawBase : localizeMarketAsset(rawBase, lang)
+  const itemName = trText(item.name, lang)
+  const itemNote = trText(item.note, lang)
   return {
     id: `watch-${item.id}`,
     cls: item.cls,
-    name: `${item.name} · ${item.ticker}`,
-    current: '(예시)',
+    name: `${itemName} · ${item.ticker}`,
+    current: pick(lang, { ko: '(예시)', en: '(sample)', ja: '（例示）', zh: '（示例）', tr: '(örnek)' }),
     sensitivity: base.sensitivity,
     scenarios: deriveRanges(base.scenarios, item.beta, item.extra),
-    channel: `${base.name}과 같은 경로(${base.channel}) 위에 개별 요인이 더해집니다: ${item.note}.`,
-    drivers: [`기준: ${base.name} (β ${item.beta})`, item.note, ...base.drivers.slice(0, 2)],
+    channel: pick(lang, {
+      ko: `${base.name}과 같은 경로(${base.channel}) 위에 개별 요인이 더해집니다: ${itemNote}.`,
+      en: `Follows the same transmission channel as ${base.name} (${base.channel}), plus asset-specific drivers: ${itemNote}.`,
+      ja: `${base.name}と同じ経路（${base.channel}）の上に個別要因が加わります: ${itemNote}。`,
+      zh: `在${base.name}相同传导路径（${base.channel}）之上叠加个别因素：${itemNote}。`,
+      tr: `${base.name} ile aynı aktarım kanalı (${base.channel}) üzerine varlığa özgü faktörler eklenir: ${itemNote}.`,
+    }),
+    drivers: [
+      pick(lang, {
+        ko: `기준: ${base.name} (β ${item.beta})`,
+        en: `Benchmark: ${base.name} (β ${item.beta})`,
+        ja: `基準: ${base.name} (β ${item.beta})`,
+        zh: `基准：${base.name} (β ${item.beta})`,
+        tr: `Referans: ${base.name} (β ${item.beta})`,
+      }),
+      itemNote,
+      ...base.drivers.slice(0, 2),
+    ],
     history: base.history,
-    watch: [...base.watch.slice(0, 2), `${item.ticker} 개별 뉴스·실적`],
-    risk: `기준 자산 대비 변동 폭이 β ${item.beta}배이고, 개별 요인으로 ±${item.extra}%p가 더 움직일 수 있습니다. ${base.risk}`,
+    watch: [
+      ...base.watch.slice(0, 2),
+      pick(lang, {
+        ko: `${item.ticker} 개별 뉴스·실적`,
+        en: `${item.ticker} company news & earnings`,
+        ja: `${item.ticker} 個別ニュース・決算`,
+        zh: `${item.ticker} 个别新闻与业绩`,
+        tr: `${item.ticker} haberleri ve bilançosu`,
+      }),
+    ],
+    risk: pick(lang, {
+      ko: `기준 자산 대비 변동 폭이 β ${item.beta}배이고, 개별 요인으로 ±${item.extra}%p가 더 움직일 수 있습니다. ${base.risk}`,
+      en: `Moves with β ${item.beta}× sensitivity relative to the benchmark asset, plus ±${item.extra}%p of idiosyncratic volatility. ${base.risk}`,
+      ja: `基準資産に対する変動幅がβ ${item.beta}倍であり、個別要因でさらに±${item.extra}%p動く可能性があります。${base.risk}`,
+      zh: `相对于基准资产的波动敏感度为 β ${item.beta}倍，且受个别因素影响可能额外波动 ±${item.extra}%p。${base.risk}`,
+      tr: `Referans varlığa göre oynaklık β ${item.beta} katıdır ve varlığa özgü nedenlerle ±%${item.extra}p ek hareket görülebilir. ${base.risk}`,
+    }),
   }
 }

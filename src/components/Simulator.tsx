@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { pick } from '../data/i18n'
 import { compareLoanScenarios } from '../lib/finance'
 import { formatMoney, formatPct, formatSignedMoney } from '../lib/format'
-import { useData } from './Settings'
+import { useData, useSettings } from './Settings'
 import { SectionTitle } from './ui'
 
 function clamp(value: number, min: number, max: number): number {
@@ -20,6 +21,8 @@ interface NumberFieldProps {
 
 /** 슬라이더와 숫자 입력을 함께 쓰는 필드. 범위를 벗어나거나 숫자가 아닌 값은 받지 않는다. */
 export function NumberField({ label, value, min, max, step, display, onChange }: NumberFieldProps) {
+  const { lang } = useSettings()
+  
   const handle = (raw: string) => {
     const n = Number(raw)
     if (raw.trim() !== '' && Number.isFinite(n)) onChange(clamp(n, min, max))
@@ -39,7 +42,13 @@ export function NumberField({ label, value, min, max, step, display, onChange }:
         step={step}
         value={value}
         onChange={(e) => handle(e.target.value)}
-        aria-label={`${label} 직접 입력`}
+        aria-label={pick(lang, {
+          ko: `${label} 직접 입력`,
+          en: `${label} numeric input`,
+          ja: `${label} 直接入力`,
+          zh: `${label} 直接输入`,
+          tr: `${label} doğrudan giriş`,
+        })}
       />
     </label>
   )
@@ -48,8 +57,10 @@ export function NumberField({ label, value, min, max, step, display, onChange }:
 export function Simulator() {
   const ds = useData()
   const { scenarios, loan, currency, labels, isBase } = ds
-  const money = (v: number) => formatMoney(v, currency)
-  const signedMoney = (v: number) => formatSignedMoney(v, currency)
+  const { lang } = useSettings()
+  
+  const money = (v: number) => formatMoney(v, currency, lang)
+  const signedMoney = (v: number) => formatSignedMoney(v, currency, lang)
   const amountStep = Math.max(1, Math.round(loan.principal / 60))
   const [principal, setPrincipal] = useState(loan.principal)
   const [years, setYears] = useState(loan.years)
@@ -73,23 +84,54 @@ export function Simulator() {
     [principal, years, variableRate, fixedRate, deposit, scenarios],
   )
 
-  const nameOf = (id: string) => scenarios.find((s) => s.id === id)?.name ?? id
+  const nameOf = (id: string) => scenarios.find((s) => s.id === id)?.ko ?? id
   const diff = result.expectedVariableInterest - result.fixed.totalInterest
   const worst = result.rows.reduce((a, r) => (r.variable.totalInterest > a.variable.totalInterest ? r : a))
+  const rateTitle = isBase
+    ? pick(lang, {
+        ko: '한국은행 기준금리',
+        en: 'BOK Base Rate',
+        ja: '韓国銀行基準金利',
+        zh: '韩国银行基准利率',
+        tr: 'BOK Politika Faizi',
+      })
+    : `${labels.cb} ${labels.rateName}`
 
   return (
     <>
       <SectionTitle
-        title="대출·자산 시뮬레이션"
-        desc={`${isBase ? '한국은행 기준금리' : `${labels.cb} ${labels.rateName}`} 시나리오별로 12개월 이자와 예금 이자 변화를 계산합니다.${isBase ? '' : ` 금액 단위: ${currency}`}`}
-        right={<span className="badge ok">입력값은 브라우저 안에서만 계산하고 저장하지 않습니다</span>}
+        title={pick(lang, { ko: '대출·자산 시뮬레이션', en: 'Loan & Deposit Simulator', ja: '借入・預金シミュレーション', zh: '贷款与存款模拟', tr: 'Kredi ve Mevduat Simülasyonu' })}
+        desc={pick(lang, {
+          ko: `${rateTitle} 시나리오별로 12개월 이자와 예금 이자 변화를 계산합니다.${isBase ? '' : ` 금액 단위: ${currency}`}`,
+          en: `Calculates 12-month loan interest and deposit interest changes across ${rateTitle} scenarios.${isBase ? '' : ` Currency: ${currency}`}`,
+          ja: `${rateTitle}シナリオ別に12か月の借入利息と預金利息の変化を計算します。${isBase ? '' : ` 通貨単位: ${currency}`}`,
+          zh: `按${rateTitle}情景计算12个月贷款利息与存款利息变化。${isBase ? '' : ` 货币单位：${currency}`}`,
+          tr: `${rateTitle} senaryolarına göre 12 aylık kredi faizi ve mevduat getirisi değişimini hesaplar.${isBase ? '' : ` Para birimi: ${currency}`}`,
+        })}
+        right={
+          <span className="badge ok">
+            {pick(lang, {
+              ko: '입력값은 브라우저 안에서만 계산하고 저장하지 않습니다',
+              en: 'Calculated locally in your browser; never stored',
+              ja: '入力値はブラウザ内でのみ計算され保存されません',
+              zh: '输入值仅在浏览器本地计算，不会保存',
+              tr: 'Girdiler yalnızca tarayıcıda hesaplanır ve kaydedilmez',
+            })}
+          </span>
+        }
       />
       <div className="grid grid-wide">
         <div className="card">
-          <h3>내 조건</h3>
+          <h3>{pick(lang, { ko: '내 조건', en: 'Your Conditions', ja: '試算条件', zh: '我的条件', tr: 'Koşullarınız' })}</h3>
           <div className="stack-col" style={{ gap: 16 }}>
             <NumberField
-              label={`대출 잔액 (${currency})`}
+              label={pick(lang, {
+                ko: `대출 잔액 (${currency})`,
+                en: `Loan Balance (${currency})`,
+                ja: `借入残高 (${currency})`,
+                zh: `贷款余额 (${currency})`,
+                tr: `Kredi Bakiyesi (${currency})`,
+              })}
               value={principal}
               min={amountStep}
               max={amountStep * 400}
@@ -97,9 +139,29 @@ export function Simulator() {
               display={money(principal)}
               onChange={setPrincipal}
             />
-            <NumberField label="잔여 기간 (년)" value={years} min={1} max={40} step={1} display={`${years}년`} onChange={setYears} />
             <NumberField
-              label="현재 변동금리 (연 %)"
+              label={pick(lang, {
+                ko: '잔여 기간 (년)',
+                en: 'Remaining Term (years)',
+                ja: '残存期間（年）',
+                zh: '剩余期限（年）',
+                tr: 'Kalan Vade (yıl)',
+              })}
+              value={years}
+              min={1}
+              max={40}
+              step={1}
+              display={pick(lang, { ko: `${years}년`, en: `${years} yrs`, ja: `${years}年`, zh: `${years}年`, tr: `${years} yıl` })}
+              onChange={setYears}
+            />
+            <NumberField
+              label={pick(lang, {
+                ko: '현재 변동금리 (연 %)',
+                en: 'Current Variable Rate (% p.a.)',
+                ja: '現在の変動金利（年 %）',
+                zh: '当前浮动利率（年化 %）',
+                tr: 'Mevcut Değişken Faiz (yıllık %)',
+              })}
               value={variableRate}
               min={0}
               max={rateMax}
@@ -108,7 +170,13 @@ export function Simulator() {
               onChange={setVariableRate}
             />
             <NumberField
-              label="고정금리로 바꿀 때 금리 (연 %)"
+              label={pick(lang, {
+                ko: '고정금리로 바꿀 때 금리 (연 %)',
+                en: 'Refinance Fixed Rate (% p.a.)',
+                ja: '固定金利へ切替時の金利（年 %）',
+                zh: '转为固定利率时的利率（年化 %）',
+                tr: 'Sabit Faize Geçiş Oranı (yıllık %)',
+              })}
               value={fixedRate}
               min={0}
               max={rateMax}
@@ -117,7 +185,13 @@ export function Simulator() {
               onChange={setFixedRate}
             />
             <NumberField
-              label={`예금 잔액 (${currency})`}
+              label={pick(lang, {
+                ko: `예금 잔액 (${currency})`,
+                en: `Deposit Balance (${currency})`,
+                ja: `預金残高 (${currency})`,
+                zh: `存款余额 (${currency})`,
+                tr: `Mevduat Bakiyesi (${currency})`,
+              })}
               value={deposit}
               min={0}
               max={amountStep * 200}
@@ -130,46 +204,100 @@ export function Simulator() {
 
         <div className="stack-col">
           <div className="card">
-            <h3>12개월 비교 요약</h3>
+            <h3>{pick(lang, { ko: '12개월 비교 요약', en: '12-Month Comparison Summary', ja: '12か月比較サマリー', zh: '12个月对比摘要', tr: '12 Aylık Karşılaştırma Özeti' })}</h3>
             <div className="grid grid-2">
               <div className="kpi">
-                <span className="label">변동금리 유지 · 기대 이자</span>
+                <span className="label">
+                  {pick(lang, {
+                    ko: '변동금리 유지 · 기대 이자',
+                    en: 'Keep Variable · Expected Interest',
+                    ja: '変動金利維持・期待利息',
+                    zh: '维持浮动利率 · 预期利息',
+                    tr: 'Değişken Faiz · Beklenen Faiz',
+                  })}
+                </span>
                 <span className="value">{money(result.expectedVariableInterest)}</span>
               </div>
               <div className="kpi">
-                <span className="label">고정금리 전환 · 이자</span>
+                <span className="label">
+                  {pick(lang, {
+                    ko: '고정금리 전환 · 이자',
+                    en: 'Switch to Fixed · Total Interest',
+                    ja: '固定金利切替・利息',
+                    zh: '转为固定利率 · 利息',
+                    tr: 'Sabit Faize Geçiş · Faiz',
+                  })}
+                </span>
                 <span className="value">{money(result.fixed.totalInterest)}</span>
               </div>
               <div className="kpi">
-                <span className="label">변동금리가 유리한 시나리오 확률</span>
+                <span className="label">
+                  {pick(lang, {
+                    ko: '변동금리가 유리한 시나리오 확률',
+                    en: 'Probability Variable Rate Wins',
+                    ja: '変動金利が有利なシナリオ確率',
+                    zh: '浮动利率更有利的情景概率',
+                    tr: 'Değişken Faizin Avantajlı Olma Olasılığı',
+                  })}
+                </span>
                 <span className="value">{formatPct(result.variableFavoredProb)}</span>
               </div>
               <div className="kpi">
-                <span className="label">예금 이자 기대 변화 (세전)</span>
+                <span className="label">
+                  {pick(lang, {
+                    ko: '예금 이자 기대 변화 (세전)',
+                    en: 'Expected Deposit Interest Change (Pre-tax)',
+                    ja: '預金利息の期待変化（税引前）',
+                    zh: '存款利息预期变化（税前）',
+                    tr: 'Beklenen Mevduat Faizi Değişimi (Vergi Öncesi)',
+                  })}
+                </span>
                 <span className="value">{signedMoney(result.expectedDepositChange)}</span>
               </div>
             </div>
             <hr className="divider" />
             <p className="small">
-              {diff < 0
-                ? `기대값 기준으로는 변동금리 유지가 고정금리 전환보다 12개월 이자가 약 ${money(-diff)} 적습니다.`
-                : `기대값 기준으로는 고정금리 전환이 변동금리 유지보다 12개월 이자가 약 ${money(diff)} 적습니다.`}{' '}
-              가장 불리한 {nameOf(worst.id)} 시나리오에서는 변동금리 12개월 이자가 {money(worst.variable.totalInterest)}이고, 12개월 후 월
-              상환액은 {money(worst.variable.lastPayment)}입니다.
+              {pick(lang, {
+                ko: `${
+                  diff < 0
+                    ? `기대값 기준으로는 변동금리 유지가 고정금리 전환보다 12개월 이자가 약 ${money(-diff)} 적습니다.`
+                    : `기대값 기준으로는 고정금리 전환이 변동금리 유지보다 12개월 이자가 약 ${money(diff)} 적습니다.`
+                } 가장 불리한 ${nameOf(worst.id)} 시나리오에서는 변동금리 12개월 이자가 ${money(worst.variable.totalInterest)}이고, 12개월 후 월 상환액은 ${money(worst.variable.lastPayment)}입니다.`,
+                en: `${
+                  diff < 0
+                    ? `On an expected-value basis, keeping a variable rate saves about ${money(-diff)} in 12-month interest compared with switching to fixed.`
+                    : `On an expected-value basis, switching to a fixed rate saves about ${money(diff)} in 12-month interest compared with keeping a variable rate.`
+                } In the most adverse scenario (${nameOf(worst.id)}), 12-month variable interest reaches ${money(worst.variable.totalInterest)} and the month-12 payment is ${money(worst.variable.lastPayment)}.`,
+                ja: `${
+                  diff < 0
+                    ? `期待値ベースでは、変動金利の維持が固定金利への切り替えより12か月利息が約${money(-diff)}少なくなります。`
+                    : `期待値ベースでは、固定金利への切り替えが変動金利の維持より12か月利息が約${money(diff)}少なくなります。`
+                }最も不利な${nameOf(worst.id)}シナリオでは、変動金利の12か月利息が${money(worst.variable.totalInterest)}、12か月後の月返済額は${money(worst.variable.lastPayment)}です。`,
+                zh: `${
+                  diff < 0
+                    ? `按期望值计算，维持浮动利率比转为固定利率在12个月内少付约${money(-diff)}利息。`
+                    : `按期望值计算，转为固定利率比维持浮动利率在12个月内少付约${money(diff)}利息。`
+                }在最不利的${nameOf(worst.id)}情景下，浮动利率12个月利息为${money(worst.variable.totalInterest)}，12个月后的月供为${money(worst.variable.lastPayment)}。`,
+                tr: `${
+                  diff < 0
+                    ? `Beklenen değer bazında değişken faizde kalmak, sabit faize geçmeye kıyasla 12 aylık faizde yaklaşık ${money(-diff)} tasarruf sağlar.`
+                    : `Beklenen değer bazında sabit faize geçmek, değişken faizde kalmaya kıyasla 12 aylık faizde yaklaşık ${money(diff)} tasarruf sağlar.`
+                } En olumsuz ${nameOf(worst.id)} senaryosunda 12 aylık değişken faiz ${money(worst.variable.totalInterest)} olur ve 12. ay taksiti ${money(worst.variable.lastPayment)} düzeyine çıkar.`,
+              })}
             </p>
           </div>
 
           <div className="card">
-            <h3>시나리오별 결과</h3>
+            <h3>{pick(lang, { ko: '시나리오별 결과', en: 'Results by Scenario', ja: 'シナリオ別の結果', zh: '各情景结果', tr: 'Senaryolara Göre Sonuçlar' })}</h3>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>시나리오</th>
-                    <th className="num">변동 12M 이자</th>
-                    <th className="num">차이 (변동−고정)</th>
-                    <th className="num">12개월 후 월 상환액</th>
-                    <th className="num">예금 이자 변화</th>
+                    <th>{pick(lang, { ko: '시나리오', en: 'Scenario', ja: 'シナリオ', zh: '情景', tr: 'Senaryo' })}</th>
+                    <th className="num">{pick(lang, { ko: '변동 12M 이자', en: 'Variable 12M Interest', ja: '変動 12M利息', zh: '浮动12个月利息', tr: 'Değişken 12A Faiz' })}</th>
+                    <th className="num">{pick(lang, { ko: '차이 (변동−고정)', en: 'Diff (Var − Fixed)', ja: '差（変動−固定）', zh: '差额（浮动−固定）', tr: 'Fark (Değ. − Sabit)' })}</th>
+                    <th className="num">{pick(lang, { ko: '12개월 후 월 상환액', en: 'Month-12 Payment', ja: '12か月後の月返済額', zh: '12个月后月供', tr: '12 Ay Sonra Taksit' })}</th>
+                    <th className="num">{pick(lang, { ko: '예금 이자 변화', en: 'Deposit Interest Δ', ja: '預金利息変化', zh: '存款利息变化', tr: 'Mevduat Faizi Δ' })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,9 +316,33 @@ export function Simulator() {
               </table>
             </div>
             <ul>
-              <li>원리금균등상환이며, 변동금리는 매달 그 달 금리로 다시 계산한다고 단순화했습니다.</li>
-              <li>기준금리 변동폭이 대출·예금 금리에 1:1로 반영된다고 가정했습니다(가산금리 고정).</li>
-              <li>중도상환수수료, 세금, 우대금리는 반영하지 않았습니다. 정보 제공용이며 상품 가입을 권하지 않습니다.</li>
+              <li>
+                {pick(lang, {
+                  ko: '원리금균등상환이며, 변동금리는 매달 그 달 금리로 다시 계산한다고 단순화했습니다.',
+                  en: 'Assumes equal principal-and-interest amortization, with variable rates repriced monthly along the scenario path.',
+                  ja: '元利均等返済とし、変動金利は毎月その月の金利で再計算すると単純化しています。',
+                  zh: '假设等额本息还款，且浮动利率按当月情景利率逐月重定价。',
+                  tr: 'Eşit anapara-faiz ödemesi varsayılmış ve değişken faizin her ay ilgili ayın oranıyla yeniden hesaplandığı basitleştirilmiştir.',
+                })}
+              </li>
+              <li>
+                {pick(lang, {
+                  ko: '기준금리 변동폭이 대출·예금 금리에 1:1로 반영된다고 가정했습니다(가산금리 고정).',
+                  en: 'Assumes 1:1 pass-through from policy rate changes to loan and deposit rates (constant credit spread).',
+                  ja: '政策金利の変動幅が借入・預金金利に1対1で反映されると仮定しています（スプレッド固定）。',
+                  zh: '假设政策利率变动1:1传导至贷款与存款利率（加点幅度固定）。',
+                  tr: 'Politika faizi değişiminin kredi ve mevduat faizlerine 1:1 yansıdığı varsayılmıştır (sabit marj).',
+                })}
+              </li>
+              <li>
+                {pick(lang, {
+                  ko: '중도상환수수료, 세금, 우대금리는 반영하지 않았습니다. 정보 제공용이며 상품 가입을 권하지 않습니다.',
+                  en: 'Excludes prepayment penalties, taxes, and preferential rate discounts. For informational purposes only; not product advice.',
+                  ja: '繰上返済手数料、税金、優遇金利は反映していません。情報提供用であり商品の勧誘ではありません。',
+                  zh: '未计入提前还款违约金、税费与优惠利率。仅供参考，不构成金融产品推荐。',
+                  tr: 'Erken kapama komisyonu, vergi ve özel faiz indirimleri dahil değildir. Yalnızca bilgilendirme amaçlıdır.',
+                })}
+              </li>
             </ul>
           </div>
         </div>

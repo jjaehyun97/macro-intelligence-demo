@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { countries, countryName, getCountry, REFERENCE_CODES, type CountryCode } from '../data/countries'
+import { centralBankLabel, countries, countryName, getCountry, REFERENCE_CODES, type CountryCode } from '../data/countries'
 import { buildDataset, type Dataset } from '../data/dataset'
 import { LANGS, translate, type I18nKey, type Lang } from '../data/i18n'
 import { countryStress, crossFxChangePct, rateGapPp } from '../lib/country'
@@ -18,10 +18,10 @@ export const DEFAULT_SETTINGS: Settings = { lang: 'ko', country: 'KR', reference
 
 export const SettingsContext = createContext<Settings>(DEFAULT_SETTINGS)
 
-/** 현재 진단 국가·글로벌 기준에 맞는 화면 데이터. 같은 조합은 캐시를 재사용한다. */
+/** 현재 진단 국가·글로벌 기준·언어에 맞는 화면 데이터. 같은 조합은 캐시를 재사용한다. */
 export function useData(): Dataset {
-  const { country, reference } = useContext(SettingsContext)
-  return buildDataset(country, reference)
+  const { country, reference, lang } = useContext(SettingsContext)
+  return buildDataset(country, reference, lang)
 }
 
 export function useSettings() {
@@ -114,11 +114,11 @@ export function CountryStrip() {
       <div className="card-head">
         <div>
           <span className="tiny faint">{t('cs.title')}</span>
-          <h3>{`${c.flag} ${countryName(c.code, htmlLang)} · ${c.centralBank}`}</h3>
+          <h3>{`${c.flag} ${countryName(c.code, htmlLang)} · ${centralBankLabel(c.code, lang)}`}</h3>
         </div>
         <span className="chip">{`${t('cs.vs')}: ${r.flag} ${countryName(r.code, htmlLang)}`}</span>
       </div>
-      <p className="small muted">{lang === 'ko' ? c.headline.ko : c.headline.en}</p>
+      <p className="small muted">{c.headline[lang] ?? c.headline.en}</p>
       <div className="strip-grid">
         <div><span className="tiny faint">{t('cs.policyRate')}</span><strong className="num">{pct(c.policyRate)}</strong></div>
         <div><span className="tiny faint">{t('cs.cpi')}</span><strong className="num">{pct(c.cpiPct)}</strong></div>
