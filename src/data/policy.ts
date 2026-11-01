@@ -44,7 +44,7 @@ export const diagnosis = {
 
 export interface Cause {
   title: string
-  scope: '국내' | '대외'
+  scope: string
   level: SignalLevel
   mechanism: string
   evidence: string[]
@@ -145,13 +145,13 @@ export const statements: Statement[] = [
 
 export interface Prescription {
   priority: number
-  area: '거시건전성' | '통화' | '재정·고용' | '외환' | '구조개혁'
+  area: string
   owner: string
   action: string
   effect: string
   tradeoff: string
   kpi: string
-  horizon: '즉시' | '3개월' | '6~12개월' | '1년 이상'
+  horizon: '즉시' | '3개월' | '6~12개월' | '1년 이상' | string
 }
 
 export const prescriptions: Prescription[] = [

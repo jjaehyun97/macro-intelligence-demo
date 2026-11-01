@@ -111,7 +111,7 @@ function StressTest() {
                   <td className="num">{r.shock === 0 ? '-' : formatSignedMoney(r.payment - base, currency, lang)}</td>
                   <td>
                     <span className={`badge ${r.level}`}>
-                      {`${r.dsr.toFixed(1)}% ${levelLabel(r.level === 'warning' ? 'danger' : r.level, lang)}`}
+                      {`${r.dsr.toFixed(1)}% ${levelLabel(r.level, lang)}`}
                     </span>
                   </td>
                 </tr>
