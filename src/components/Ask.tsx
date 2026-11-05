@@ -117,6 +117,17 @@ export function Ask() {
           zh: '对问题进行分类后，基于当日预测、智能体判断与交叉验证结果提供有据可查的回答。',
           tr: 'Sorunuzu sınıflandırır ve günlük tahminler, ajan değerlendirmeleri ve çapraz doğrulama kanıtlarına dayanarak yanıtlar.',
         })}
+        right={
+          <span className="badge watch">
+            {pick(lang, {
+              ko: '정보 제공용 · 1:1 투자 자문 아님 (자본시장법 준수)',
+              en: 'Information Only · Not 1:1 Investment Advice',
+              ja: '情報提供用 · 1対1投資助言ではありません',
+              zh: '仅供信息参考 · 非1对1投资咨询',
+              tr: 'Bilgi Amaçlıdır · Yatırım Tavsiyesi Değildir',
+            })}
+          </span>
+        }
       />
       <div className="grid grid-wide">
         <div className="card">

@@ -230,7 +230,12 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
 
       <div className="grid grid-2">
         <div className="card">
-          <h3>{ui.alertsTitle}</h3>
+          <h3>
+            {ui.alertsTitle}{' '}
+            <span className="tiny muted" style={{ fontWeight: 'normal', fontSize: '0.8rem', marginLeft: 6 }}>
+              ({pick(lang, { ko: '통화정책 3구간 직교 분리', en: 'Orthogonal Risk Separation', ja: '政策3区分直交分離', zh: '货币政策三区间正交分离', tr: 'Ortogonal Risk Ayrımı' })})
+            </span>
+          </h3>
           <div className="stack-col">
             {alerts.map((al) => (
               <div key={al.title} className={`alert ${al.level}`}>

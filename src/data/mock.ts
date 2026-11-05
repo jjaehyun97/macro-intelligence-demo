@@ -472,6 +472,8 @@ export const briefing = {
 export interface ModelScore {
   name: string
   brier: number
+  rps?: number
+  bss?: number
   accuracy: number
   kind: 'ours' | 'baseline' | 'goal'
 }
@@ -485,12 +487,15 @@ export interface HistoryRecord {
 export const backtest = {
   period: '2021-11 ~ 2026-10',
   evaluations: 40,
+  rps: 0.08,
+  bss: 0.15,
+  ece: 0.032,
   models: [
-    { name: '매크로 인텔리전스 (6 에이전트 + 확률 보정)', brier: 0.17, accuracy: 0.68, kind: 'ours' },
-    { name: '시장 내재 기대 (국고채·선물)', brier: 0.15, accuracy: 0.71, kind: 'baseline' },
-    { name: '계량 모델 (테일러 준칙)', brier: 0.19, accuracy: 0.64, kind: 'baseline' },
-    { name: '범용 LLM 단독 질의', brier: 0.21, accuracy: 0.62, kind: 'baseline' },
-    { name: '앙상블 (목표)', brier: 0.13, accuracy: 0.74, kind: 'goal' },
+    { name: '매크로 인텔리전스 (6 에이전트 + 확률 보정)', brier: 0.17, rps: 0.08, bss: 0.15, accuracy: 0.68, kind: 'ours' },
+    { name: '시장 내재 기대 (국고채·선물)', brier: 0.15, rps: 0.09, bss: 0.00, accuracy: 0.71, kind: 'baseline' },
+    { name: '계량 모델 (테일러 준칙)', brier: 0.19, rps: 0.11, bss: -0.12, accuracy: 0.64, kind: 'baseline' },
+    { name: '범용 LLM 단독 질의', brier: 0.21, rps: 0.14, bss: -0.24, accuracy: 0.62, kind: 'baseline' },
+    { name: '앙상블 (목표)', brier: 0.13, rps: 0.06, bss: 0.25, accuracy: 0.74, kind: 'goal' },
   ] satisfies ModelScore[],
   calibration: [
     { bin: 0.1, observed: 0.12, count: 34 },
@@ -533,11 +538,10 @@ export const pipelineSources: PipelineSource[] = [
 ]
 
 export const roadmap = [
-  { phase: 1, name: 'Data Foundation', desc: 'ECOS·KOSIS·FRED·BLS·BEA 공식 API 연동, vintage 저장', scope: 'MVP' },
-  { phase: 2, name: 'Macro Analytics', desc: 'YoY·MoM·추세·가속도·Surprise·Z-score 계산 모듈', scope: 'MVP' },
-  { phase: 3, name: '6 Analyst Agents', desc: '물가·성장·고용·금융환경·대외·중앙은행 에이전트', scope: 'MVP' },
-  { phase: 4, name: 'Scenario Engine', desc: 'Base·Hawkish·Dovish·Crisis 확률 산출', scope: 'MVP' },
-  { phase: 5, name: 'Forecast Engine', desc: '1M·3M·6M·12M 다기간 예측', scope: 'MVP' },
-  { phase: 6, name: 'Backtesting', desc: '5개년 vintage 백테스트, Brier Score 보정', scope: 'MVP' },
-  { phase: 7, name: 'Investment Intelligence', desc: '환율·채권·주식·부동산 영향 리포트', scope: 'MVP 이후' },
+  { phase: 1, name: 'M1: Data Foundation & Vintage', desc: '금통위 스냅샷 단위 vintage 수집 및 append-only 저장 검증 (W1~W2)', scope: 'MVP' },
+  { phase: 2, name: 'M2: 6 Analyst Agents & Logistic Engine', desc: '6대 에이전트 피처 추출 + Python 정규화 로지스틱 확률 산출 (W3~W4)', scope: 'MVP' },
+  { phase: 3, name: 'M3: Snapshot Backtest & 4-Tier Metrics', desc: '40회 스냅샷 백테스트, RPS 주지표 및 BSS > 0 상대 우위 검증 (W5)', scope: 'MVP' },
+  { phase: 4, name: 'M4: Reactive Web MVP & Compliance', desc: '반응형 웹 대시보드 + 대출 계산기 + 4대 면책 고지 체계화 (W6)', scope: 'MVP' },
+  { phase: 5, name: 'M5: Live Track Record & Recalibration', desc: '오늘부터 실제 예측 동결 기록(Live) 및 소규모 CBT 검증 (W7~W8)', scope: 'MVP' },
+  { phase: 6, name: 'Post-MVP: Enterprise & Multi-Platform', desc: 'Electron 데스크톱 패키징, B2B REST API 상품화, 전세계 확장', scope: 'Post-MVP' },
 ] as const

@@ -111,8 +111,8 @@ export function Simulator() {
         right={
           <span className="badge ok">
             {pick(lang, {
-              ko: '입력값은 브라우저 안에서만 계산하고 저장하지 않습니다',
-              en: 'Calculated locally in your browser; never stored',
+              ko: '단순 산술 계산기 (금융상품 중개·추천 아님) · 브라우저 로컬 연산',
+              en: 'Deterministic calculator · Calculated locally in browser',
               ja: '入力値はブラウザ内でのみ計算され保存されません',
               zh: '输入值仅在浏览器本地计算，不会保存',
               tr: 'Girdiler yalnızca tarayıcıda hesaplanır ve kaydedilmez',

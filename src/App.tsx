@@ -14,6 +14,7 @@ import { Markets } from './components/Markets'
 import { Occupations } from './components/Occupations'
 import { Scenarios } from './components/Scenarios'
 import { Simulator } from './components/Simulator'
+import { ApiKeyModal } from './components/ApiKeyModal'
 import {
   CountryStrip,
   DEFAULT_SETTINGS,
@@ -118,6 +119,7 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
         </div>
         <div className="header-right">
           <SettingsBar onChange={updateSettings} />
+          <ApiKeyModal />
           <div className="asof">
             <span className="chip">
               <span className="dot" />

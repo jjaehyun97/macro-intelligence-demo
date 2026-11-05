@@ -8,15 +8,15 @@ import { SectionTitle } from './ui'
 type Tone = 'accent' | 'local'
 
 const LAYERS: { name: string; boxes: { label: string; tone?: Tone }[] }[] = [
-  { name: '사용자', boxes: [{ label: '반응형 웹 대시보드' }, { label: 'Electron 데스크톱' }, { label: 'B2B REST API' }] },
+  { name: '사용자', boxes: [{ label: '반응형 웹 대시보드 (MVP)' }, { label: 'Electron 데스크톱 (Post-MVP)' }, { label: 'B2B REST API (Post-MVP)' }] },
   { name: '게이트웨이', boxes: [{ label: 'API Gateway · FastAPI' }, { label: 'Input Guard · PII 마스킹' }] },
   { name: '오케스트레이션', boxes: [{ label: 'Macro Orchestrator (Strands Agents · Step Functions)', tone: 'accent' }] },
-  { name: '수집 (매일 05:00)', boxes: [{ label: 'Data Engine' }, { label: 'News Engine' }, { label: 'Market Engine' }, { label: 'Research Ingest (Deep Research 보고서)' }, { label: 'Lambda + EventBridge' }] },
+  { name: '수집 (이벤트 드리븐 · 금통위 캘린더 트리거)', boxes: [{ label: 'Data Engine' }, { label: 'News Engine' }, { label: 'Market Engine' }, { label: 'Research Ingest (Deep Research 보고서)' }, { label: 'Lambda + EventBridge' }] },
   { name: '저장', boxes: [{ label: 'DynamoDB · 관측값 / vintage / 예측 이력' }, { label: 'S3 · 원문' }, { label: '검색 색인' }] },
   { name: '결정론적 연산', boxes: [{ label: 'YoY · MoM · 추세 · Z-score · Surprise (Python)' }] },
-  { name: '판단 (LLM)', boxes: [{ label: '6 Analyst Agents (Bedrock)', tone: 'accent' }, { label: 'Cross Validation' }] },
-  { name: '예측', boxes: [{ label: 'Scenario Engine' }, { label: 'Forecast Engine · 확률 보정' }] },
-  { name: '출력', boxes: [{ label: 'Report Generator' }, { label: 'Output Validator · 면책 고지' }] },
+  { name: '판단 (LLM)', boxes: [{ label: '6 Analyst Agents (Bedrock / AITESTBED)', tone: 'accent' }, { label: 'Cross Validation' }] },
+  { name: '예측 (확률 엔진)', boxes: [{ label: 'Scenario Engine' }, { label: 'Python 통계 모형 (정규화 로지스틱 회귀 + Temperature Scaling)', tone: 'accent' }] },
+  { name: '출력', boxes: [{ label: 'Report Generator' }, { label: 'Output Validator · 4대 면책 고지' }] },
 ]
 
 const LOCAL_BOXES = ['로컬 LLM 워커 (뉴스 1차 분류·요약)', 'RSI 루프 · 오차 분석', '평가 게이트 통과 시에만 반영']
