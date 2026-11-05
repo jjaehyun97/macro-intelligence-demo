@@ -32,9 +32,9 @@ export interface OutcomeLabels {
 }
 
 export const AS_OF = {
-  generatedAt: '2026-11-01 06:00 KST',
-  vintage: '2026-10-31',
-  runId: 'run_20261101_0500',
+  generatedAt: '2026-11-05 06:00 KST',
+  vintage: '2026-11-04',
+  runId: 'run_20261105_0500',
 }
 
 export interface ForecastTarget {
