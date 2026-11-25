@@ -32,9 +32,9 @@ export interface OutcomeLabels {
 }
 
 export const AS_OF = {
-  generatedAt: '2026-11-05 16:00 KST',
-  vintage: '2026-11-04',
-  runId: 'run_20261105_1500',
+  generatedAt: '2026-11-25 06:00 KST',
+  vintage: '2026-11-24',
+  runId: 'run_20261125_0600',
 }
 
 export interface ForecastTarget {
@@ -125,6 +125,8 @@ export interface IndicatorReading {
   surprise?: string
   zscore?: number
   series: number[]
+  /** 실데이터일 때 이 값의 기준 시점(예: 2026-10, 2026-11-24) */
+  asOf?: string
 }
 
 export interface AgentCard {
@@ -138,6 +140,16 @@ export interface AgentCard {
   weight: number
   summary: string
   indicators: IndicatorReading[]
+  /** 실데이터일 때만: 판단 출처와 근거 수치 */
+  live?: AgentProvenance
+}
+
+export interface AgentProvenance {
+  /** llm = LLM 판단, rules = 규칙 기반 신호 */
+  source: 'llm' | 'rules'
+  abstain: boolean
+  keyDrivers: { label: string; value: number; unit: string }[]
+  warnings: string[]
 }
 
 /** 한국은행 기준금리 대상 6개 에이전트 판단(예시). weight 합은 1. */

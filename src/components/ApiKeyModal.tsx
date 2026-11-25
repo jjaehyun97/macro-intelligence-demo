@@ -29,7 +29,9 @@ export function ApiKeyModal() {
         en: 'API key cleared.',
         ja: 'APIキーが解除されました。',
         zh: '已清除 API 密钥。',
-        tr: 'API anahtari temizlendi.'
+        tr: 'API anahtari temizlendi.',
+        id: 'Kunci API telah dihapus.',
+        vi: 'Đã gỡ khóa API.'
       }))
     } else {
       saveApiKey(apiKey, provider)
@@ -39,7 +41,9 @@ export function ApiKeyModal() {
         en: 'API key successfully connected!',
         ja: 'APIキーが正常に接続されました！',
         zh: 'API 密钥连接成功！',
-        tr: 'API anahtari basariyla baglandi!'
+        tr: 'API anahtari basariyla baglandi!',
+        id: 'Kunci API berhasil terhubung!',
+        vi: 'Kết nối khóa API thành công!'
       }))
     }
     setTimeout(() => {
@@ -57,7 +61,9 @@ export function ApiKeyModal() {
       en: 'Disconnected.',
       ja: '接続が解除されました。',
       zh: '已断开连接。',
-      tr: 'Baglanti kesildi.'
+      tr: 'Baglanti kesildi.',
+      id: 'Koneksi diputus.',
+      vi: 'Đã ngắt kết nối.'
     }))
     setTimeout(() => {
       setMessage('')
@@ -86,7 +92,9 @@ export function ApiKeyModal() {
           en: 'Connect custom API Key for live scenario simulation',
           ja: 'リアルタイムシミュレーション用のAPIキー接続',
           zh: '用于实时情景模拟的 API 密钥连接',
-          tr: 'Canli senaryo simulasyonu icin API anahtari bagla'
+          tr: 'Canli senaryo simulasyonu icin API anahtari bagla',
+          id: 'Hubungkan API Key Anda untuk simulasi real-time',
+          vi: 'Kết nối API Key của bạn để chạy mô phỏng thời gian thực'
         })}
       >
         <span
@@ -100,8 +108,8 @@ export function ApiKeyModal() {
         />
         <span>
           {isConnected
-            ? pick(lang, { ko: 'API 연결됨', en: 'API Connected', ja: 'API接続中', zh: 'API 已连接', tr: 'API Bagli' })
-            : pick(lang, { ko: '🔑 API 연결', en: '🔑 Connect API', ja: '🔑 API接続', zh: '🔑 连接 API', tr: '🔑 API Bagla' })}
+            ? pick(lang, { ko: 'API 연결됨', en: 'API Connected', ja: 'API接続中', zh: 'API 已连接', tr: 'API Bagli', id: 'API Terhubung', vi: 'Đã kết nối API' })
+            : pick(lang, { ko: '🔑 API 연결', en: '🔑 Connect API', ja: '🔑 API接続', zh: '🔑 连接 API', tr: '🔑 API Bagla', id: '🔑 Hubungkan API', vi: '🔑 Kết nối API' })}
         </span>
       </button>
 
@@ -147,7 +155,9 @@ export function ApiKeyModal() {
                     en: 'API Key Connection (BYOK)',
                     ja: 'APIキー接続設定 (BYOK)',
                     zh: 'API 密钥连接设置 (BYOK)',
-                    tr: 'API Anahtari Baglanti Ayari (BYOK)'
+                    tr: 'API Anahtari Baglanti Ayari (BYOK)',
+                    id: 'Pengaturan Koneksi API Key (BYOK)',
+                    vi: 'Thiết lập kết nối API Key (BYOK)'
                   })}
                 </span>
               </h3>
@@ -172,13 +182,15 @@ export function ApiKeyModal() {
                 en: 'Connecting your API Key enables live scenario simulation based on current macroeconomic data.',
                 ja: 'APIキーを接続すると、最新のマクロ経済データに基づくリアルタイム予測シミュレーションを実行できます。',
                 zh: '连接 API 密钥后，可在情景标签页基于最新宏观经济数据运行实时预测模拟。',
-                tr: 'API anahtarinizi baglayarak guncel makroekonomik verilere dayali canli senaryo simulasyonunu calistirabilirsiniz.'
+                tr: 'API anahtarinizi baglayarak guncel makroekonomik verilere dayali canli senaryo simulasyonunu calistirabilirsiniz.',
+                id: 'Dengan menghubungkan API Key, Anda dapat menjalankan simulasi prakiraan real-time berbasis data makroekonomi terbaru di tab Skenario.',
+                vi: 'Khi kết nối API Key, bạn có thể chạy mô phỏng dự báo thời gian thực dựa trên dữ liệu kinh tế vĩ mô mới nhất tại tab Kịch bản.'
               })}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
               <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                {pick(lang, { ko: '게이트웨이 / 제공자', en: 'Provider / Gateway', ja: 'プロバイダー', zh: '提供商', tr: 'Saglayici' })}
+                {pick(lang, { ko: '게이트웨이 / 제공자', en: 'Provider / Gateway', ja: 'プロバイダー', zh: '提供商', tr: 'Saglayici', id: 'Gateway / Penyedia', vi: 'Cổng kết nối / Nhà cung cấp' })}
               </label>
               <select
                 value={provider}
@@ -198,7 +210,9 @@ export function ApiKeyModal() {
                     en: 'Modoo AI Testbed (AITESTBED Gateway)',
                     ja: 'Modoo AI Testbed (AITESTBED Gateway)',
                     zh: 'Modoo AI Testbed (AITESTBED Gateway)',
-                    tr: 'Modoo AI Testbed (AITESTBED Gateway)'
+                    tr: 'Modoo AI Testbed (AITESTBED Gateway)',
+                    id: 'Modoo AI Testbed (AITESTBED Gateway)',
+                    vi: 'Modoo AI Testbed (AITESTBED Gateway)'
                   })}
                 </option>
                 <option value="openai">OpenAI (GPT-4o / o1)</option>
@@ -207,7 +221,7 @@ export function ApiKeyModal() {
               </select>
 
               <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
-                <span>{pick(lang, { ko: 'API Key 입력', en: 'API Key', ja: 'APIキー入力', zh: '输入 API 密钥', tr: 'API Anahtari' })}</span>
+                <span>{pick(lang, { ko: 'API Key 입력', en: 'API Key', ja: 'APIキー入力', zh: '输入 API 密钥', tr: 'API Anahtari', id: 'Masukkan API Key', vi: 'Nhập API Key' })}</span>
                 {isConnected && (
                   <span style={{ fontSize: '0.78rem', color: 'var(--ok, #10b981)', fontWeight: 'normal' }}>
                     ● {maskApiKey(savedKey)}
@@ -263,11 +277,13 @@ export function ApiKeyModal() {
                 }}
               >
                 🔒 {pick(lang, {
-                  ko: '보안 안내: 입력하신 API Key는 외부 서버로 전송되지 않으며, 브라우저 로컬 저장소에만 보관됩니다.',
-                  en: 'Security Notice: Your API Key is never sent to our servers and is stored strictly inside your browser localStorage.',
-                  ja: 'セキュリティ通知: 入力されたAPIキーはサーバーへ送信されず、ブラウザのlocalStorageにのみ保存されます。',
-                  zh: '安全提示: 您输入的 API 密钥绝不会发送至服务器，仅保存在浏览器的 localStorage 中。',
-                  tr: 'Guvenlik Uyarisi: API anahtariniz sunucuya iletilmez, yalnizca tarayici localStorage alaninda saklanir.'
+                  ko: '보안 안내: 입력하신 API Key는 외부 서버로 전송되지 않으며, 이 탭의 세션 저장소에만 보관되어 탭을 닫으면 지워집니다.',
+                  en: 'Security Notice: Your API Key is never sent to our servers and is kept only in the sessionStorage of this tab and is erased when the tab closes.',
+                  ja: 'セキュリティ通知: 入力されたAPIキーはサーバーへ送信されず、このタブのsessionStorageにのみ保存され、タブを閉じると消去されます。',
+                  zh: '安全提示: 您输入的 API 密钥绝不会发送至服务器，仅保存在当前标签页的 sessionStorage 中，关闭标签页后即被清除。',
+                  tr: 'Guvenlik Uyarisi: API anahtariniz sunucuya iletilmez, yalnızca bu sekmenin sessionStorage alanında tutulur ve sekme kapanınca silinir.',
+                  id: 'Info keamanan: API Key yang Anda masukkan tidak dikirim ke server eksternal dan hanya disimpan di sessionStorage tab ini dan terhapus saat tab ditutup.',
+                  vi: 'Lưu ý bảo mật: API Key bạn nhập không được gửi tới máy chủ bên ngoài và chỉ được lưu trong sessionStorage của tab này và bị xóa khi đóng tab.'
                 })}
               </div>
 
@@ -293,7 +309,7 @@ export function ApiKeyModal() {
                     fontSize: '0.88rem'
                   }}
                 >
-                  {pick(lang, { ko: '연결 해제', en: 'Disconnect', ja: '接続解除', zh: '断开连接', tr: 'Baglantiyi Kes' })}
+                  {pick(lang, { ko: '연결 해제', en: 'Disconnect', ja: '接続解除', zh: '断开连接', tr: 'Baglantiyi Kes', id: 'Putuskan Koneksi', vi: 'Ngắt kết nối' })}
                 </button>
               )}
               <button
@@ -309,7 +325,7 @@ export function ApiKeyModal() {
                   fontSize: '0.88rem'
                 }}
               >
-                {pick(lang, { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消', tr: 'Iptal' })}
+                {pick(lang, { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消', tr: 'Iptal', id: 'Batal', vi: 'Hủy' })}
               </button>
               <button
                 type="button"
@@ -325,7 +341,7 @@ export function ApiKeyModal() {
                   fontSize: '0.88rem'
                 }}
               >
-                {pick(lang, { ko: '저장 및 연결', en: 'Save & Connect', ja: '保存・接続', zh: '保存并连接', tr: 'Kaydet ve Baglan' })}
+                {pick(lang, { ko: '저장 및 연결', en: 'Save & Connect', ja: '保存・接続', zh: '保存并连接', tr: 'Kaydet ve Baglan', id: 'Simpan & Hubungkan', vi: 'Lưu và kết nối' })}
               </button>
             </div>
           </div>

@@ -14,7 +14,7 @@ import { trText } from './localize'
 import { agents, type OutcomePct } from './mock'
 
 /** 세계 GDP 대비 비중(%, 대략적인 예시 값). 리포트 가중치로만 쓴다. */
-export const GDP_SHARE: Record<CountryCode, number> = { US: 26.3, CN: 16.9, EU: 14.8, JP: 3.8, KR: 1.6, BR: 2.0, TR: 1.2 }
+export const GDP_SHARE: Record<CountryCode, number> = { US: 26.3, CN: 16.9, EU: 14.8, JP: 3.8, KR: 1.6, BR: 2.0, TR: 1.2, ID: 1.3, VN: 0.4 }
 
 export const BIAS_TEXT: Record<Bias, string> = { tightening: '긴축 쪽', neutral: '중립', easing: '완화 쪽' }
 
@@ -80,8 +80,8 @@ export function buildGlobalReport(reference: CountryCode, lang: Lang = 'ko'): Gl
   const stance = stanceIndex(rows)
   const counts: Record<Bias, number> = { tightening: 0, neutral: 0, easing: 0 }
   for (const r of rows) counts[r.bias] += 1
-  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ' })
-  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok' })
+  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ', id: ', ', vi: ', ' })
+  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok', id: 'tidak ada', vi: 'không có' })
   const names = (b: Bias) => rows.filter((r) => r.bias === b).map((r) => r.ko).join(sep) || noneWord
   const sorted = [...rows].sort((a, b) => b.stress - a.stress)
   const top = sorted[0]
@@ -128,6 +128,20 @@ export function buildGlobalReport(reference: CountryCode, lang: Lang = 'ko'): Gl
       `GSYH ağırlıklı politika duruş endeksi ${stSigned} ile "${stText}" seviyesindedir. Ağırlığı yüksek olan ${refName} duruşu küresel faiz ve kur yönünü belirler.`,
       `Ekonomik stresin en yüksek olduğu ekonomi ${top.ko} (${top.stress} puan, ${top.regime}), en düşük olduğu ekonomi ${low.ko} (${low.stress} puan, ${low.regime}).`,
       `Ortak riskler petrol fiyatları${wti ? ` (WTI ${wti.value}, ${wtiChange})` : ''} ve küresel referans ${refName} para politikası patikasıdır.`,
+    ],
+    id: [
+      `Skor tekanan ekonomi tertimbang PDB dari ${rows.length} perekonomian utama (sekitar ${coverage}% PDB dunia) adalah ${globalStress} poin (${lvlText}).`,
+      `Arah suku bunga kebijakan dalam 3 bulan ke depan: ${counts.easing} condong melonggar (${names('easing')}), ${counts.tightening} condong mengetat (${names('tightening')}), dan ${counts.neutral} netral (${names('neutral')}).`,
+      `Indeks arah kebijakan tertimbang PDB sebesar ${stSigned}, yaitu "${stText}". Arah kebijakan ${refName} yang berbobot besar menentukan arah suku bunga global dan dolar.`,
+      `Tekanan ekonomi tertinggi ada di ${top.ko} (${top.stress} poin, ${top.regime}) dan terendah di ${low.ko} (${low.stress} poin, ${low.regime}).`,
+      `Risiko bersama adalah harga minyak${wti ? ` (WTI ${wti.value}, ${wtiChange})` : ''} dan jalur kebijakan moneter ${refName} sebagai acuan global.`,
+    ],
+    vi: [
+      `Điểm căng thẳng kinh tế bình quân theo trọng số GDP của ${rows.length} nền kinh tế lớn (khoảng ${coverage}% GDP thế giới) là ${globalStress} điểm (${lvlText}).`,
+      `Định hướng lãi suất chính sách trong 3 tháng tới: ${counts.easing} nền kinh tế nghiêng về nới lỏng (${names('easing')}), ${counts.tightening} nghiêng về thắt chặt (${names('tightening')}) và ${counts.neutral} trung lập (${names('neutral')}).`,
+      `Chỉ số định hướng chính sách theo trọng số GDP là ${stSigned}, tương ứng "${stText}". Định hướng của ${refName}, nền kinh tế có tỷ trọng lớn, chi phối hướng đi của lãi suất toàn cầu và đồng đô la.`,
+      `Căng thẳng kinh tế cao nhất ở ${top.ko} (${top.stress} điểm, ${top.regime}) và thấp nhất ở ${low.ko} (${low.stress} điểm, ${low.regime}).`,
+      `Rủi ro chung là giá dầu${wti ? ` (WTI ${wti.value}, ${wtiChange})` : ''} và lộ trình chính sách tiền tệ của ${refName}, nền kinh tế tham chiếu toàn cầu.`,
     ],
   })
   const risks = rows.filter((r) => r.topRisk).map((r) => `${r.ko}: ${r.topRisk}`)

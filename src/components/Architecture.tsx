@@ -108,13 +108,15 @@ export function Architecture() {
   return (
     <>
       <SectionTitle
-        title={pick(lang, { ko: '시스템 구조', en: 'System Architecture', ja: 'システム構造', zh: '系统架构', tr: 'Sistem Mimarisi' })}
+        title={pick(lang, { ko: '시스템 구조', en: 'System Architecture', ja: 'システム構造', zh: '系统架构', tr: 'Sistem Mimarisi', id: 'Arsitektur Sistem', vi: 'Kiến trúc hệ thống' })}
         desc={pick(lang, {
           ko: '데이터와 판단을 분리해 재현 가능한 예측을 만드는 구조입니다.',
           en: 'Decouples deterministic data processing from LLM reasoning to ensure reproducible, auditable forecasts.',
           ja: 'データと推論判断を分離し、再現可能な予測を実現するアーキテクチャです。',
           zh: '将数据计算与大模型推理分离，确保预测结果可复现、可审计。',
           tr: 'Tekrarlanabilir tahminler üretmek için deterministik veri işlemeyi LLM muhakemesinden ayıran yapı.',
+          id: 'Struktur yang memisahkan data dari penilaian untuk menghasilkan prakiraan yang dapat direproduksi.',
+          vi: 'Kiến trúc tách dữ liệu khỏi phần suy luận để tạo ra dự báo có thể tái lập.',
         })}
       />
       <div className="grid grid-wide">
@@ -126,6 +128,8 @@ export function Architecture() {
               ja: 'レイヤー別構成（AWS基準）',
               zh: '分层架构（基于 AWS）',
               tr: 'Katmanlı Mimari (AWS Referanslı)',
+              id: 'Susunan per Lapisan (Acuan AWS)',
+              vi: 'Cấu trúc theo tầng (theo AWS)',
             })}
           </h3>
           <div className="layers">
@@ -156,6 +160,8 @@ export function Architecture() {
                 ja: 'クラウド・ローカルハイブリッド',
                 zh: '云端—本地混合架构',
                 tr: 'Bulut–Yerel Hibrit Yapı',
+                id: 'Hibrida Cloud–Lokal',
+                vi: 'Kết hợp đám mây – cục bộ',
               })}
             </h3>
             <div className="layer-boxes" style={{ marginBottom: 12 }}>
@@ -169,9 +175,9 @@ export function Architecture() {
               <table>
                 <thead>
                   <tr>
-                    <th>{pick(lang, { ko: '작업', en: 'Workload', ja: '作業', zh: '任务', tr: 'İş Yükü' })}</th>
-                    <th>{pick(lang, { ko: '담당', en: 'Handled By', ja: '担当', zh: '执行方', tr: 'Sorumlu' })}</th>
-                    <th>{pick(lang, { ko: '이유', en: 'Rationale', ja: '理由', zh: '原因', tr: 'Gerekçe' })}</th>
+                    <th>{pick(lang, { ko: '작업', en: 'Workload', ja: '作業', zh: '任务', tr: 'İş Yükü', id: 'Pekerjaan', vi: 'Tác vụ' })}</th>
+                    <th>{pick(lang, { ko: '담당', en: 'Handled By', ja: '担当', zh: '执行方', tr: 'Sorumlu', id: 'Penanggung Jawab', vi: 'Phụ trách' })}</th>
+                    <th>{pick(lang, { ko: '이유', en: 'Rationale', ja: '理由', zh: '原因', tr: 'Gerekçe', id: 'Alasan', vi: 'Lý do' })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -192,11 +198,13 @@ export function Architecture() {
                 ja: '目標: 反復作業をローカルに移し、クラウドLLMの運用コストを70%以上削減します。',
                 zh: '目标：将高频重复任务卸载至本地运行，降低70%以上的云端LLM运营成本。',
                 tr: 'Hedef: Tekrarlayan işleri yerele taşıyarak bulut LLM işletim maliyetini %70’in üzerinde azaltmak.',
+                id: 'Target: memindahkan pekerjaan berulang ke lokal sehingga biaya operasional LLM cloud turun lebih dari 70%.',
+                vi: 'Mục tiêu: chuyển các tác vụ lặp lại về máy cục bộ để giảm hơn 70% chi phí vận hành LLM trên đám mây.',
               })}
             </p>
           </div>
           <div className="card">
-            <h3>{pick(lang, { ko: '보안·운영', en: 'Security & Operations', ja: 'セキュリティ・運用', zh: '安全与运维', tr: 'Güvenlik ve Operasyon' })}</h3>
+            <h3>{pick(lang, { ko: '보안·운영', en: 'Security & Operations', ja: 'セキュリティ・運用', zh: '安全与运维', tr: 'Güvenlik ve Operasyon', id: 'Keamanan & Operasional', vi: 'Bảo mật & vận hành' })}</h3>
             <ul>
               {SECURITY.map((s) => (
                 <li key={s}>{tr(s)}</li>
@@ -214,6 +222,8 @@ export function Architecture() {
             ja: 'インフラ構成オプションと機能保証',
             zh: '基础设施部署模式与功能保障',
             tr: 'Altyapı Seçenekleri ve İşlev Garantisi',
+            id: 'Opsi Infrastruktur dan Jaminan Fungsi',
+            vi: 'Các phương án hạ tầng và bảo đảm tính năng',
           })}
         </h3>
         <p className="small muted">
@@ -223,18 +233,20 @@ export function Architecture() {
             ja: 'LLM・クラウドは共通インターフェース（LLM Provider）の背後に置き、設定で切り替えます。画面はREST APIと直前の正常スナップショットのみに依存するため、どの構成でも全タブが動作します。',
             zh: '大模型与云服务封装在统一的 LLM Provider 接口之后，通过配置切换。前端仅依赖 REST API 与最近一次正常快照，因此任何部署模式下所有标签页均可正常工作。',
             tr: 'LLM ve bulut servisleri ortak bir arayüz (LLM Provider) arkasında yapılandırmayla değiştirilir. Ekran yalnızca REST API ve son geçerli anlık görüntüye dayandığından tüm sekmeler her seçenekte çalışır.',
+            id: 'LLM dan cloud ditempatkan di balik antarmuka bersama (LLM Provider) dan diganti lewat konfigurasi. Karena layar hanya bergantung pada REST API dan hasil normal terakhir (snapshot), semua tab berfungsi pada konfigurasi mana pun.',
+            vi: 'LLM và đám mây được đặt sau một giao diện chung (LLM Provider) và thay đổi bằng cấu hình. Giao diện chỉ phụ thuộc vào REST API và kết quả hợp lệ gần nhất (snapshot), nên mọi tab đều hoạt động với bất kỳ cấu hình nào.',
           })}
         </p>
         <div className="table-wrap">
           <table className="wrap-cells">
             <thead>
               <tr>
-                <th>{pick(lang, { ko: '구성', en: 'Mode', ja: '構成', zh: '配置模式', tr: 'Yapılandırma' })}</th>
-                <th>{pick(lang, { ko: '수집·연산', en: 'Ingest & Compute', ja: '収集・演算', zh: '采集与计算', tr: 'Toplama ve Hesaplama' })}</th>
-                <th>{pick(lang, { ko: '뉴스 1차 분류', en: 'News Triage', ja: 'ニュース一次分類', zh: '新闻初筛', tr: 'Haber Ön Sınıflandırma' })}</th>
-                <th>{pick(lang, { ko: '에이전트 해석·리포트', en: 'Agent Reasoning & Reports', ja: 'エージェント解釈・レポート', zh: '智能体推理与报告', tr: 'Ajan Yorumu ve Rapor' })}</th>
-                <th>{pick(lang, { ko: '외부 리서치 보강', en: 'External Research Ingest', ja: '外部リサーチ補強', zh: '外部研究增强', tr: 'Dış Araştırma Desteği' })}</th>
-                <th>{pick(lang, { ko: '달라지는 점', en: 'Trade-offs', ja: '違い・トレードオフ', zh: '权衡与差异', tr: 'Farklar' })}</th>
+                <th>{pick(lang, { ko: '구성', en: 'Mode', ja: '構成', zh: '配置模式', tr: 'Yapılandırma', id: 'Konfigurasi', vi: 'Cấu hình' })}</th>
+                <th>{pick(lang, { ko: '수집·연산', en: 'Ingest & Compute', ja: '収集・演算', zh: '采集与计算', tr: 'Toplama ve Hesaplama', id: 'Pengumpulan & Komputasi', vi: 'Thu thập & tính toán' })}</th>
+                <th>{pick(lang, { ko: '뉴스 1차 분류', en: 'News Triage', ja: 'ニュース一次分類', zh: '新闻初筛', tr: 'Haber Ön Sınıflandırma', id: 'Klasifikasi Awal Berita', vi: 'Phân loại tin tức sơ bộ' })}</th>
+                <th>{pick(lang, { ko: '에이전트 해석·리포트', en: 'Agent Reasoning & Reports', ja: 'エージェント解釈・レポート', zh: '智能体推理与报告', tr: 'Ajan Yorumu ve Rapor', id: 'Interpretasi Agen & Laporan', vi: 'Diễn giải của agent & báo cáo' })}</th>
+                <th>{pick(lang, { ko: '외부 리서치 보강', en: 'External Research Ingest', ja: '外部リサーチ補強', zh: '外部研究增强', tr: 'Dış Araştırma Desteği', id: 'Penguatan Riset Eksternal', vi: 'Bổ sung nghiên cứu bên ngoài' })}</th>
+                <th>{pick(lang, { ko: '달라지는 점', en: 'Trade-offs', ja: '違い・トレードオフ', zh: '权衡与差异', tr: 'Farklar', id: 'Perbedaan', vi: 'Điểm khác biệt' })}</th>
               </tr>
             </thead>
             <tbody>
@@ -260,6 +272,8 @@ export function Architecture() {
             ja: 'どの経路が失敗しても画面は直前の正常結果を「更新遅延」表示とともに表示します。Gemini Deep Researchレポートは補助根拠としてのみ使用し、公式統計数値を上書きしません。',
             zh: '即便任一上游链路失败，界面仍会展示最近一次正常结果并标注“更新延迟”。Gemini Deep Research 报告仅作为辅助依据，绝不覆盖官方统计数据。',
             tr: 'Herhangi bir adım başarısız olsa bile ekran son geçerli sonucu "Gecikmeli" etiketiyle gösterir. Gemini Deep Research raporları yalnızca ek kanıt olarak kullanılır, resmi istatistiklerin üzerine yazılmaz.',
+            id: 'Jalur mana pun yang gagal, layar tetap menampilkan hasil normal terakhir dengan tanda "pembaruan tertunda". Laporan Gemini Deep Research hanya dipakai sebagai bukti pendukung dan tidak menimpa angka statistik resmi.',
+            vi: 'Dù luồng nào gặp lỗi, giao diện vẫn hiển thị kết quả hợp lệ gần nhất kèm nhãn "cập nhật chậm". Báo cáo Gemini Deep Research chỉ dùng làm căn cứ bổ trợ và không ghi đè số liệu thống kê chính thức.',
           })}
         </p>
       </div>
@@ -272,18 +286,20 @@ export function Architecture() {
             ja: 'データ収集状況（例示）',
             zh: '数据采集状态（示例）',
             tr: 'Veri Toplama Durumu (Örnek)',
+            id: 'Status Pengumpulan Data (contoh)',
+            vi: 'Tình trạng thu thập dữ liệu (ví dụ)',
           })}
         </h3>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>{pick(lang, { ko: '엔진', en: 'Engine', ja: 'エンジン', zh: '引擎', tr: 'Motor' })}</th>
-                <th>{pick(lang, { ko: '소스', en: 'Source', ja: 'ソース', zh: '数据源', tr: 'Kaynak' })}</th>
-                <th>{pick(lang, { ko: '수집 항목', en: 'Collected Series', ja: '収集項目', zh: '采集项目', tr: 'Toplanan Veriler' })}</th>
-                <th>{pick(lang, { ko: '주기', en: 'Schedule', ja: '周期', zh: '频率', tr: 'Sıklık' })}</th>
-                <th>{pick(lang, { ko: '상태', en: 'Status', ja: '状態', zh: '状态', tr: 'Durum' })}</th>
-                <th>{pick(lang, { ko: '마지막 실행', en: 'Last Run', ja: '最終実行', zh: '最近运行', tr: 'Son Çalışma' })}</th>
+                <th>{pick(lang, { ko: '엔진', en: 'Engine', ja: 'エンジン', zh: '引擎', tr: 'Motor', id: 'Mesin', vi: 'Engine' })}</th>
+                <th>{pick(lang, { ko: '소스', en: 'Source', ja: 'ソース', zh: '数据源', tr: 'Kaynak', id: 'Sumber', vi: 'Nguồn' })}</th>
+                <th>{pick(lang, { ko: '수집 항목', en: 'Collected Series', ja: '収集項目', zh: '采集项目', tr: 'Toplanan Veriler', id: 'Item yang Dihimpun', vi: 'Hạng mục thu thập' })}</th>
+                <th>{pick(lang, { ko: '주기', en: 'Schedule', ja: '周期', zh: '频率', tr: 'Sıklık', id: 'Frekuensi', vi: 'Tần suất' })}</th>
+                <th>{pick(lang, { ko: '상태', en: 'Status', ja: '状態', zh: '状态', tr: 'Durum', id: 'Status', vi: 'Trạng thái' })}</th>
+                <th>{pick(lang, { ko: '마지막 실행', en: 'Last Run', ja: '最終実行', zh: '最近运行', tr: 'Son Çalışma', id: 'Eksekusi Terakhir', vi: 'Lần chạy gần nhất' })}</th>
               </tr>
             </thead>
             <tbody>
@@ -313,13 +329,15 @@ export function Architecture() {
             ja: '信頼度の順序は 公式統計 → 市場価格 → ニュース です。利用規約を確認したソースのみを収集します。',
             zh: '可信度优先级为：官方统计 → 市场价格 → 新闻。仅采集已确认使用条款的数据源。',
             tr: 'Güvenilirlik sırası: Resmi İstatistikler → Piyasa Fiyatları → Haberler. Yalnızca kullanım koşulları doğrulanmış kaynaklar toplanır.',
+            id: 'Urutan keandalan: statistik resmi → harga pasar → berita. Hanya sumber yang ketentuan penggunaannya telah diperiksa yang dihimpun.',
+            vi: 'Thứ tự độ tin cậy: thống kê chính thức → giá thị trường → tin tức. Chỉ thu thập các nguồn đã kiểm tra điều khoản sử dụng.',
           })}
         </p>
       </div>
 
       <div className="grid grid-2">
         <div className="card">
-          <h3>{pick(lang, { ko: '구축 로드맵', en: 'Implementation Roadmap', ja: '構築ロードマップ', zh: '建设路线图', tr: 'Uygulama Yol Haritası' })}</h3>
+          <h3>{pick(lang, { ko: '구축 로드맵', en: 'Implementation Roadmap', ja: '構築ロードマップ', zh: '建设路线图', tr: 'Uygulama Yol Haritası', id: 'Peta Jalan Pembangunan', vi: 'Lộ trình xây dựng' })}</h3>
           <div className="stack-col">
             {roadmap.map((r) => (
               <div key={r.phase} className="row between">
@@ -342,6 +360,8 @@ export function Architecture() {
               ja: 'Vintage 観測値スキーマ例',
               zh: 'Vintage 观测值模式示例',
               tr: 'Vintage Gözlem Şeması Örneği',
+              id: 'Contoh Skema Observasi Vintage',
+              vi: 'Ví dụ lược đồ quan sát Vintage',
             })}
           </h3>
           <p className="small muted">
@@ -351,6 +371,8 @@ export function Architecture() {
               ja: '発表時点のデータを上書きせずバージョンとして蓄積することで、将来情報の漏洩なしにバックテストが可能になります。',
               zh: '将每次发布的数据按版本追加保存而非覆盖，才能在回测中避免未来信息泄露。',
               tr: 'Yayınlanma anındaki verilerin üzerine yazmak yerine sürüm olarak saklamak, geriye dönük testlerde gelecek bilgi sızıntısını önler.',
+              id: 'Data pada saat rilis tidak ditimpa, melainkan ditumpuk sebagai versi, agar backtest dapat dilakukan tanpa kebocoran informasi masa depan.',
+              vi: 'Dữ liệu tại thời điểm công bố không bị ghi đè mà được lưu chồng theo phiên bản, nhờ đó có thể backtest mà không rò rỉ thông tin tương lai.',
             })}
           </p>
           <pre className="code">{OBSERVATION_SAMPLE}</pre>

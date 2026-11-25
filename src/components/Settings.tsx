@@ -1,8 +1,9 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { centralBankLabel, countries, countryName, getCountry, REFERENCE_CODES, type CountryCode } from '../data/countries'
 import { buildDataset, type Dataset } from '../data/dataset'
 import { LANGS, translate, type I18nKey, type Lang } from '../data/i18n'
 import { countryStress, crossFxChangePct, rateGapPp } from '../lib/country'
+import { applyLive, useLive } from '../lib/liveData'
 import { LevelBadge } from './ui'
 
 export type Theme = 'light' | 'dark'
@@ -21,7 +22,10 @@ export const SettingsContext = createContext<Settings>(DEFAULT_SETTINGS)
 /** 현재 진단 국가·글로벌 기준·언어에 맞는 화면 데이터. 같은 조합은 캐시를 재사용한다. */
 export function useData(): Dataset {
   const { country, reference, lang } = useContext(SettingsContext)
-  return buildDataset(country, reference, lang)
+  const live = useLive()
+  const base = buildDataset(country, reference, lang)
+  // 실데이터가 있으면 한국(KR)의 예측 관련 필드만 덮어쓴다. 없으면 예시 데이터 그대로다.
+  return useMemo(() => applyLive(base, live), [base, live])
 }
 
 export function useSettings() {

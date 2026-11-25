@@ -240,11 +240,17 @@ export function pressureToProbabilities(
   assertFinite('p', p)
   assertFinite('p0', anchor.p0)
   assertFinite('sensitivity', sensitivity)
-  const { up, hold, down } = anchor.probs
-  for (const v of [up, hold, down]) {
+  for (const v of Object.values(anchor.probs)) {
     assertFinite('anchor probability', v)
-    if (v <= 0) throw new RangeError('anchor probabilities must be > 0')
+    if (v < 0) throw new RangeError('anchor probabilities must be >= 0')
   }
+  const rawTotal = anchor.probs.up + anchor.probs.hold + anchor.probs.down
+  if (rawTotal <= 0) throw new RangeError('anchor probabilities must not all be 0')
+  // 실제 모형 확률은 반올림하면 0%가 될 수 있다(예: 인하 0.2%). log(0)을 피하려고 전체의 0.1%를 하한으로 둔다.
+  const floor = rawTotal * 0.001
+  const up = Math.max(anchor.probs.up, floor)
+  const hold = Math.max(anchor.probs.hold, floor)
+  const down = Math.max(anchor.probs.down, floor)
 
   const total = up + hold + down
   const shift = sensitivity * (p - anchor.p0)

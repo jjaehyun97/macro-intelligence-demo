@@ -134,6 +134,50 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
       scnProbTitle: `Senaryo Olasılıkları (${domName} 3M)`,
       more: 'Detayları gör →',
     },
+    id: {
+      targetTitle: 'Target Prakiraan',
+      targetDesc: 'Pilih target untuk memperbarui gauge dan probabilitas per horizon.',
+      gaugeSuffix: 'Gauge Peringatan Dini',
+      horizonProb: `Probabilitas hasil dalam ${horizon} ke depan`,
+      horizonLabel: 'Horizon prakiraan',
+      confidence: 'Keyakinan',
+      w1: '1 mgg',
+      alertStage: 'Tingkat Peringatan',
+      byHorizonTitle: 'Probabilitas per Horizon (1M–12M)',
+      barGuide: `Atas: ${target.shortLabels.up} · Tengah: ${target.shortLabels.hold} · Bawah: ${target.shortLabels.down}`,
+      rulePrefix: 'Aturan keputusan:',
+      axesTitle: 'Sinyal Enam Agen Spesialis',
+      axesDesc: `Berdasarkan ${rateTitle}. Klik kartu mana pun untuk melihat dasar analisisnya.`,
+      strength: 'Kekuatan',
+      alertsTitle: 'Kartu Peringatan Dini',
+      briefingTitle: 'Briefing Makro Hari Ini',
+      reportGen: 'Generator Laporan',
+      riskFactors: 'Faktor Risiko',
+      scnProbTitle: `Probabilitas Skenario (${domName} 3M)`,
+      more: 'Lihat detail →',
+    },
+    vi: {
+      targetTitle: 'Mục tiêu dự báo',
+      targetDesc: 'Chọn một mục tiêu để cập nhật đồng hồ đo và xác suất theo kỳ hạn.',
+      gaugeSuffix: 'Đồng hồ cảnh báo sớm',
+      horizonProb: `Xác suất kết quả trong ${horizon} tới`,
+      horizonLabel: 'Kỳ hạn dự báo',
+      confidence: 'Độ tin cậy',
+      w1: '1 tuần',
+      alertStage: 'Mức cảnh báo',
+      byHorizonTitle: 'Xác suất theo kỳ hạn (1M–12M)',
+      barGuide: `Trên: ${target.shortLabels.up} · Giữa: ${target.shortLabels.hold} · Dưới: ${target.shortLabels.down}`,
+      rulePrefix: 'Quy tắc quyết định:',
+      axesTitle: 'Tín hiệu từ sáu agent chuyên trách',
+      axesDesc: `Dựa trên ${rateTitle}. Bấm vào thẻ bất kỳ để xem căn cứ.`,
+      strength: 'Cường độ',
+      alertsTitle: 'Thẻ cảnh báo sớm',
+      briefingTitle: 'Bản tin vĩ mô hôm nay',
+      reportGen: 'Trình tạo báo cáo',
+      riskFactors: 'Yếu tố rủi ro',
+      scnProbTitle: `Xác suất kịch bản (${domName} 3M)`,
+      more: 'Xem chi tiết →',
+    },
   })
 
   return (
@@ -233,7 +277,7 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
           <h3>
             {ui.alertsTitle}{' '}
             <span className="tiny muted" style={{ fontWeight: 'normal', fontSize: '0.8rem', marginLeft: 6 }}>
-              ({pick(lang, { ko: '통화정책 3구간 직교 분리', en: 'Orthogonal Risk Separation', ja: '政策3区分直交分離', zh: '货币政策三区间正交分离', tr: 'Ortogonal Risk Ayrımı' })})
+              ({pick(lang, { ko: '통화정책 3구간 직교 분리', en: 'Orthogonal Risk Separation', ja: '政策3区分直交分離', zh: '货币政策三区间正交分离', tr: 'Ortogonal Risk Ayrımı', id: 'Pemisahan ortogonal 3 zona kebijakan moneter', vi: 'Tách trực giao 3 vùng chính sách tiền tệ' })})
             </span>
           </h3>
           <div className="stack-col">

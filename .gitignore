@@ -6,3 +6,6 @@ dist
 *.log
 
 .vercel
+
+test-results/
+playwright-report/

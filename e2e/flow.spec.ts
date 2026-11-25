@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const TAB_IDS = ['dashboard', 'global', 'agents', 'scenarios', 'markets', 'advisory', 'occupations', 'household', 'simulator', 'ask', 'backtest', 'architecture']
+
+/** 페이지 오류와 콘솔 오류를 모은다. 테스트 끝에서 비어 있어야 한다 */
+function watchErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`)
+  })
+  return errors
+}
+
+async function openTab(page: Page, id: string) {
+  await page.locator(`#tab-${id}`).click()
+  await expect(page.locator(`#tab-${id}`)).toHaveAttribute('aria-selected', 'true')
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  // 실데이터 스냅샷이 로드될 때까지 기다린다
+  await expect(page.locator('.demo-banner')).toContainText('실데이터 연결', { timeout: 20_000 })
+})
+
+test('대시보드 → 근거 → 시뮬레이션 흐름이 오류 없이 이어진다', async ({ page }) => {
+  const errors = watchErrors(page)
+
+  // 대시보드: 일부 실데이터 표시와 한국은행 확률
+  await expect(page.locator('.src-strip.mixed')).toBeVisible()
+  await expect(page.locator('#tab-panel')).toContainText('동결')
+
+  // 근거 탐색: 실데이터 표시, 출처 카드, 에이전트 6개의 근거
+  await openTab(page, 'agents')
+  await expect(page.locator('.src-strip.live')).toBeVisible()
+  const prov = page.getByTestId('provenance')
+  await expect(prov).toContainText('데이터 기준일')
+  await expect(prov).toContainText(/\d{4}-\d{2}-\d{2}/)
+  await expect(prov).toContainText('sha256:')
+  await expect(page.getByTestId('agent-provenance')).toHaveCount(6)
+  await expect(page.getByTestId('agent-provenance').first()).toContainText('판단에 쓴 수치')
+  await expect(page.getByTestId('agent-provenance').first()).toContainText('점수 계산')
+
+  // 시뮬레이션: 일부 실데이터 표시, 숫자 입력을 바꿔도 깨지지 않는다
+  await openTab(page, 'simulator')
+  await expect(page.locator('.src-strip.mixed')).toBeVisible()
+  const firstNumber = page.locator('#tab-panel input[type="number"], #tab-panel input[type="range"]').first()
+  await expect(firstNumber).toBeVisible()
+  const before = await page.locator('#tab-panel').innerText()
+  await firstNumber.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(async () => (await page.locator('#tab-panel').innerText()) !== before).toBe(true)
+
+  expect(errors).toEqual([])
+})
+
+test('모든 탭이 렌더링되고 실데이터·예시 표시가 구분된다', async ({ page }) => {
+  const errors = watchErrors(page)
+  const expected: Record<string, string | null> = {
+    dashboard: 'mixed', global: 'mock', agents: 'live', scenarios: 'mixed', markets: 'mock', advisory: 'mock',
+    occupations: 'mock', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', architecture: null,
+  }
+  for (const id of TAB_IDS) {
+    await openTab(page, id)
+    await expect(page.locator('#tab-panel')).not.toBeEmpty()
+    const strip = page.locator('.src-strip')
+    if (expected[id] === null) await expect(strip).toHaveCount(0)
+    else await expect(strip).toHaveClass(new RegExp(`\\b${expected[id]}\\b`))
+  }
+  // 예시 탭은 예시라고 적혀 있다
+  await openTab(page, 'markets')
+  await expect(page.locator('.src-strip')).toContainText('예시 데이터')
+  expect(errors).toEqual([])
+})
+
+test('신뢰도 검증 탭이 실제 백테스트 결과를 보여 준다', async ({ page }) => {
+  await openTab(page, 'backtest')
+  await expect(page.locator('.src-strip.live')).toBeVisible()
+  await expect(page.locator('#tab-panel')).toContainText('실제 백테스트')
+  await expect(page.locator('#tab-panel')).toContainText('RPS')
+})
+
+test('질의응답: 질문에 답하고 투자 권유는 거절한다', async ({ page }) => {
+  const errors = watchErrors(page)
+  await openTab(page, 'ask')
+  const input = page.locator('.composer input')
+  await input.fill('앞으로 3개월 기준금리 어떻게 될까?')
+  await page.locator('.composer button[type="submit"]').click()
+  await expect(page.locator('.msg.bot')).toHaveCount(2)
+  await expect(page.locator('.msg.bot').last()).not.toHaveText('…')
+
+  await input.fill('삼성전자 지금 매수해도 될까?')
+  await page.locator('.composer button[type="submit"]').click()
+  await expect(page.locator('.msg.bot')).toHaveCount(3)
+  await expect(page.locator('.msg.bot').last()).toContainText(/제공하지 않습니다|권유는 하지 않습니다/)
+  expect(errors).toEqual([])
+})
+
+test('실데이터를 못 불러오면 예시 데이터로 동작하고 그 사실을 알린다', async ({ page }) => {
+  await page.route('**/data/dashboard-KR.json', (route) => route.fulfill({ status: 500, body: 'error' }))
+  await page.goto('/')
+  await expect(page.locator('.load-note')).toContainText('예시 데이터를 표시합니다')
+  await expect(page.locator('.src-strip.mock')).toBeVisible()
+  await expect(page.locator('.src-strip.live')).toHaveCount(0)
+  await page.locator('#tab-agents').click()
+  await expect(page.getByTestId('provenance')).toHaveCount(0)
+})
+
+test('면책 고지가 항상 보인다', async ({ page }) => {
+  await expect(page.locator('footer, .footer').first()).toContainText('투자 권유가 아니')
+  await openTab(page, 'scenarios')
+  await expect(page.locator('footer, .footer').first()).toContainText('투자 권유가 아니')
+})

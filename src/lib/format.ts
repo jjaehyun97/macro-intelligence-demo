@@ -47,6 +47,8 @@ const LOCALE_FOR: Record<Lang, string> = {
   ja: 'ja-JP',
   zh: 'zh-CN',
   tr: 'tr-TR',
+  id: 'id-ID',
+  vi: 'vi-VN',
 }
 
 /** 통화별 금액 표시. 한국어 모드 KRW는 기존 "1,234원" 형식을 유지하고, 나머지는 Intl 통화 형식을 쓴다. */

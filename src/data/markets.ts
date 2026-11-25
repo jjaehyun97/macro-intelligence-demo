@@ -250,7 +250,7 @@ export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset
     id: `watch-${item.id}`,
     cls: item.cls,
     name: `${itemName} · ${item.ticker}`,
-    current: pick(lang, { ko: '(예시)', en: '(sample)', ja: '（例示）', zh: '（示例）', tr: '(örnek)' }),
+    current: pick(lang, { ko: '(예시)', en: '(sample)', ja: '（例示）', zh: '（示例）', tr: '(örnek)', id: '(contoh)', vi: '(ví dụ)' }),
     sensitivity: base.sensitivity,
     scenarios: deriveRanges(base.scenarios, item.beta, item.extra),
     channel: pick(lang, {
@@ -259,6 +259,8 @@ export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset
       ja: `${base.name}と同じ経路（${base.channel}）の上に個別要因が加わります: ${itemNote}。`,
       zh: `在${base.name}相同传导路径（${base.channel}）之上叠加个别因素：${itemNote}。`,
       tr: `${base.name} ile aynı aktarım kanalı (${base.channel}) üzerine varlığa özgü faktörler eklenir: ${itemNote}.`,
+      id: `Mengikuti jalur yang sama dengan ${base.name} (${base.channel}), ditambah faktor spesifik aset: ${itemNote}.`,
+      vi: `Đi theo cùng kênh truyền dẫn với ${base.name} (${base.channel}), cộng thêm các yếu tố riêng: ${itemNote}.`,
     }),
     drivers: [
       pick(lang, {
@@ -267,6 +269,8 @@ export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset
         ja: `基準: ${base.name} (β ${item.beta})`,
         zh: `基准：${base.name} (β ${item.beta})`,
         tr: `Referans: ${base.name} (β ${item.beta})`,
+        id: `Acuan: ${base.name} (β ${item.beta})`,
+        vi: `Tham chiếu: ${base.name} (β ${item.beta})`,
       }),
       itemNote,
       ...base.drivers.slice(0, 2),
@@ -280,6 +284,8 @@ export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset
         ja: `${item.ticker} 個別ニュース・決算`,
         zh: `${item.ticker} 个别新闻与业绩`,
         tr: `${item.ticker} haberleri ve bilançosu`,
+        id: `Berita & kinerja keuangan ${item.ticker}`,
+        vi: `Tin tức và kết quả kinh doanh riêng của ${item.ticker}`,
       }),
     ],
     risk: pick(lang, {
@@ -288,6 +294,8 @@ export function buildWatchAsset(item: WatchItem, lang: Lang = 'ko'): MarketAsset
       ja: `基準資産に対する変動幅がβ ${item.beta}倍であり、個別要因でさらに±${item.extra}%p動く可能性があります。${base.risk}`,
       zh: `相对于基准资产的波动敏感度为 β ${item.beta}倍，且受个别因素影响可能额外波动 ±${item.extra}%p。${base.risk}`,
       tr: `Referans varlığa göre oynaklık β ${item.beta} katıdır ve varlığa özgü nedenlerle ±%${item.extra}p ek hareket görülebilir. ${base.risk}`,
+      id: `Besaran pergerakannya β ${item.beta} kali aset acuan, dan faktor spesifik dapat menambah pergerakan ±${item.extra}%p. ${base.risk}`,
+      vi: `Biên độ biến động gấp β ${item.beta} lần tài sản tham chiếu và có thể dao động thêm ±${item.extra}%p do yếu tố riêng. ${base.risk}`,
     }),
   }
 }

@@ -56,6 +56,8 @@ export function ProbabilityGauge({ probs, labels }: { probs: OutcomePct; labels:
     ja: '優勢',
     zh: '占优',
     tr: 'baskın',
+    id: 'unggul',
+    vi: 'chiếm ưu thế',
   })
 
   return (
@@ -94,9 +96,11 @@ export function PressureGauge({ value }: { value: number }) {
     ja: '政策圧力指数',
     zh: '政策压力指数',
     tr: 'Politika baskı endeksi',
+    id: 'Indeks tekanan kebijakan',
+    vi: 'Chỉ số áp lực chính sách',
   })
-  const easingText = pick(lang, { ko: '완화', en: 'Easing', ja: '緩和', zh: '宽松', tr: 'Gevşeme' })
-  const tighteningText = pick(lang, { ko: '긴축', en: 'Tightening', ja: '引締め', zh: '紧缩', tr: 'Sıkılaşma' })
+  const easingText = pick(lang, { ko: '완화', en: 'Easing', ja: '緩和', zh: '宽松', tr: 'Gevşeme', id: 'Pelonggaran', vi: 'Nới lỏng' })
+  const tighteningText = pick(lang, { ko: '긴축', en: 'Tightening', ja: '引締め', zh: '紧缩', tr: 'Sıkılaşma', id: 'Pengetatan', vi: 'Thắt chặt' })
   return (
     <svg viewBox="0 0 200 118" className="gauge" role="img" aria-label={`${ariaPrefix} ${clamped.toFixed(2)}`}>
       <defs>
@@ -251,8 +255,10 @@ export function RatePathChart({ series }: { series: PathSeries[] }) {
     ja: 'シナリオ別政策金利パス',
     zh: '各情景政策利率路径',
     tr: 'Senaryolara göre politika faizi patikası',
+    id: 'Jalur suku bunga acuan per skenario',
+    vi: 'Lộ trình lãi suất điều hành theo kịch bản',
   })
-  const nowText = pick(lang, { ko: '현재', en: 'Now', ja: '現在', zh: '当前', tr: 'Şimdi' })
+  const nowText = pick(lang, { ko: '현재', en: 'Now', ja: '現在', zh: '当前', tr: 'Şimdi', id: 'Saat ini', vi: 'Hiện tại' })
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={aria}>
@@ -299,6 +305,8 @@ export function CalibrationChart({ points }: { points: { bin: number; observed: 
     ja: '確率キャリブレーション図',
     zh: '概率校准图',
     tr: 'Olasılık kalibrasyon grafiği',
+    id: 'Diagram kalibrasi probabilitas',
+    vi: 'Biểu đồ hiệu chỉnh xác suất',
   })
   const xLabel = pick(lang, {
     ko: '예측 확률 (%)',
@@ -306,6 +314,8 @@ export function CalibrationChart({ points }: { points: { bin: number; observed: 
     ja: '予測確率 (%)',
     zh: '预测概率 (%)',
     tr: 'Tahmin edilen olasılık (%)',
+    id: 'Probabilitas prakiraan (%)',
+    vi: 'Xác suất dự báo (%)',
   })
   const yLabel = pick(lang, {
     ko: '실제 빈도 (%)',
@@ -313,6 +323,8 @@ export function CalibrationChart({ points }: { points: { bin: number; observed: 
     ja: '実際の頻度 (%)',
     zh: '实际频率 (%)',
     tr: 'Gözlenen sıklık (%)',
+    id: 'Frekuensi aktual (%)',
+    vi: 'Tần suất thực tế (%)',
   })
   return (
     <svg viewBox={`0 0 ${S} ${S}`} className="calib" role="img" aria-label={aria}>

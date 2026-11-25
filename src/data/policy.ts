@@ -367,7 +367,7 @@ export const occupations: Occupation[] = [
 
 export type PolicyVerdict = 'effective' | 'needs-fix' | 'backfire'
 /** 국가 코드(countries.ts의 CountryCode와 같은 값) */
-export type CountryId = 'KR' | 'US' | 'JP' | 'CN' | 'EU' | 'TR' | 'BR'
+export type CountryId = 'KR' | 'US' | 'JP' | 'CN' | 'EU' | 'TR' | 'BR' | 'ID' | 'VN'
 
 export interface GovPolicy {
   country: CountryId

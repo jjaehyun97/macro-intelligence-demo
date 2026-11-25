@@ -9,7 +9,7 @@ import type { AssetClass } from './markets'
 import type { AlertLevel, Move, SignalLevel, SourceStatus, Trend, Verdict } from './mock'
 import type { PolicyVerdict } from './policy'
 
-export type Lang = 'ko' | 'en' | 'ja' | 'zh' | 'tr'
+export type Lang = 'ko' | 'en' | 'ja' | 'zh' | 'tr' | 'id' | 'vi'
 
 export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
   { id: 'ko', label: '한국어', htmlLang: 'ko' },
@@ -17,6 +17,8 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
   { id: 'ja', label: '日本語', htmlLang: 'ja' },
   { id: 'zh', label: '简体中文', htmlLang: 'zh-Hans' },
   { id: 'tr', label: 'Türkçe', htmlLang: 'tr' },
+  { id: 'id', label: 'Bahasa Indonesia', htmlLang: 'id' },
+  { id: 'vi', label: 'Tiếng Việt', htmlLang: 'vi' },
 ]
 
 const ko = {
@@ -332,7 +334,131 @@ const tr: Dict = {
   'wl.method': 'Referans varlık aralığı × duyarlılık (β) ± özgün oynaklık ile tahmin edilmiştir. Gerçek hizmette β ve oynaklık varlığın kendi fiyatlarından hesaplanır.',
 }
 
-export const DICTS: Record<Lang, Dict> = { ko, en, ja, zh, tr }
+const id: Dict = {
+  'brand.sub': 'Prospek Makro & Suku Bunga AI',
+  tagline: 'Enam AI spesialis memeriksa silang indikator ekonomi dan berita untuk menampilkan suku bunga acuan dan nilai tukar sebagai skenario probabilitas.',
+  'banner.title': 'Versi Demo',
+  'banner.body': 'Semua angka di layar adalah data contoh (Mock), bukan proyeksi ekonomi nyata maupun ajakan berinvestasi.',
+  'footer.demo': 'Demo Macro Intelligence · pratinjau tampilan hasil akhir proyek, sebelum integrasi data nyata.',
+  'footer.disclaimer': 'Informasi di layar ini bukan ajakan berinvestasi. Keputusan investasi dan tanggung jawabnya berada pada pengguna.',
+  'asof.base': 'Per',
+  'asof.vintage': 'vintage',
+  'tab.prev': 'Tab sebelumnya',
+  'tab.next': 'Tab berikutnya',
+  'tab.nav': 'Menu tab',
+  'tab.dashboard': 'Dasbor',
+  'tab.global': 'Prospek global',
+  'rep.print': 'Simpan sebagai PDF',
+  'rep.printHint': 'Tombol ini membuka jendela cetak. Pilih "Simpan sebagai PDF" sebagai tujuan. Hanya laporan yang disimpan dalam format A4 tanpa menu, dan data tidak dikirim ke server.',
+  'tab.agents': 'Bukti',
+  'tab.scenarios': 'Skenario',
+  'tab.markets': 'Pasar aset',
+  'tab.advisory': 'Diagnosis kebijakan',
+  'tab.occupations': 'Dampak per profesi',
+  'tab.household': 'Perilaku rumah tangga',
+  'tab.simulator': 'Simulasi pinjaman',
+  'tab.ask': 'Tanya AI',
+  'tab.backtest': 'Uji keandalan',
+  'tab.architecture': 'Arsitektur',
+  'set.country': 'Negara',
+  'set.reference': 'Acuan global',
+  'set.language': 'Bahasa',
+  'set.theme': 'Tema',
+  'set.light': 'Terang',
+  'set.dark': 'Gelap',
+  'cs.title': 'Ringkasan negara',
+  'cs.vs': 'acuan',
+  'cs.policyRate': 'Suku bunga acuan',
+  'cs.cpi': 'Inflasi',
+  'cs.gdp': 'Pertumbuhan',
+  'cs.unemployment': 'Pengangguran',
+  'cs.stress': 'Tekanan ekonomi',
+  'cs.rateGap': 'Selisih suku bunga vs negara acuan',
+  'cs.fx': '1 bulan vs mata uang acuan',
+  'cs.detailNote': 'Semua tab di bawah beralih ke data contoh (Mock) untuk pasangan negara ini.',
+  'cs.bodyNote': 'Semua tab dan teks analisis ditampilkan dalam bahasa Indonesia.',
+  'level.stable': 'Stabil',
+  'level.watch': 'Waspada',
+  'level.warning': 'Peringatan',
+  'level.info': 'Info',
+  'level.danger': 'Risiko Tinggi',
+  'wl.toggle': 'Tambah ke daftar pantau',
+  'wl.close': 'Tutup',
+  'wl.title': 'Daftar pantau saya',
+  'wl.search': 'Cari saham, kripto, atau komoditas berdasarkan nama atau ticker',
+  'wl.add': 'Tambah',
+  'wl.added': 'Ditambahkan',
+  'wl.remove': 'Hapus',
+  'wl.empty': 'Belum ada aset yang ditambahkan. Cari melalui “Tambah ke daftar pantau”.',
+  'wl.noResult': 'Tidak ada dalam daftar demo. Pada layanan sebenarnya, aset terhubung langsung melalui pencarian ticker API data pasar.',
+  'wl.limit': 'Jumlah maksimum tercapai',
+  'wl.estimated': 'Estimasi',
+  'wl.method': 'Nilai diestimasi dari rentang aset acuan × sensitivitas (β) ± rentang fluktuasi individual. Pada layanan sebenarnya, β dan rentang fluktuasi dihitung dari harga aset itu sendiri.',
+}
+
+const vi: Dict = {
+  'brand.sub': 'Triển vọng vĩ mô & lãi suất bằng AI',
+  tagline: 'Sáu AI chuyên biệt kiểm chứng chéo các chỉ số kinh tế và tin tức để trình bày lãi suất điều hành và tỷ giá dưới dạng kịch bản xác suất.',
+  'banner.title': 'Bản demo',
+  'banner.body': 'Mọi số liệu trên màn hình đều là dữ liệu ví dụ (Mock), không phải dự báo kinh tế thực tế hay khuyến nghị đầu tư.',
+  'footer.demo': 'Bản demo Macro Intelligence · bản xem trước giao diện của sản phẩm cuối cùng, trước khi kết nối dữ liệu thực.',
+  'footer.disclaimer': 'Thông tin trên màn hình này không phải là khuyến nghị đầu tư. Quyết định đầu tư và trách nhiệm thuộc về người dùng.',
+  'asof.base': 'Tính đến',
+  'asof.vintage': 'vintage',
+  'tab.prev': 'Các tab trước',
+  'tab.next': 'Các tab sau',
+  'tab.nav': 'Menu tab',
+  'tab.dashboard': 'Bảng điều khiển',
+  'tab.global': 'Triển vọng toàn cầu',
+  'rep.print': 'Lưu dưới dạng PDF',
+  'rep.printHint': 'Nút này mở cửa sổ in. Hãy chọn "Lưu dưới dạng PDF" làm máy in đích. Chỉ báo cáo được lưu ở khổ A4, không kèm menu, và dữ liệu không được gửi lên máy chủ.',
+  'tab.agents': 'Căn cứ',
+  'tab.scenarios': 'Kịch bản',
+  'tab.markets': 'Thị trường tài sản',
+  'tab.advisory': 'Chẩn đoán chính sách',
+  'tab.occupations': 'Theo nghề nghiệp',
+  'tab.household': 'Hành vi hộ gia đình',
+  'tab.simulator': 'Mô phỏng khoản vay',
+  'tab.ask': 'Hỏi AI',
+  'tab.backtest': 'Kiểm chứng độ tin cậy',
+  'tab.architecture': 'Kiến trúc',
+  'set.country': 'Quốc gia',
+  'set.reference': 'Tham chiếu toàn cầu',
+  'set.language': 'Ngôn ngữ',
+  'set.theme': 'Giao diện',
+  'set.light': 'Sáng',
+  'set.dark': 'Tối',
+  'cs.title': 'Tóm tắt quốc gia',
+  'cs.vs': 'tham chiếu',
+  'cs.policyRate': 'Lãi suất điều hành',
+  'cs.cpi': 'Lạm phát',
+  'cs.gdp': 'Tăng trưởng',
+  'cs.unemployment': 'Thất nghiệp',
+  'cs.stress': 'Áp lực kinh tế',
+  'cs.rateGap': 'Chênh lệch lãi suất so với nước tham chiếu',
+  'cs.fx': '1 tháng so với đồng tiền tham chiếu',
+  'cs.detailNote': 'Tất cả các tab bên dưới chuyển sang dữ liệu ví dụ (Mock) của cặp quốc gia này.',
+  'cs.bodyNote': 'Tất cả các tab và nội dung phân tích được hiển thị bằng tiếng Việt.',
+  'level.stable': 'Ổn định',
+  'level.watch': 'Lưu ý',
+  'level.warning': 'Cảnh báo',
+  'level.info': 'Tham khảo',
+  'level.danger': 'Rủi ro cao',
+  'wl.toggle': 'Thêm vào danh mục theo dõi',
+  'wl.close': 'Đóng',
+  'wl.title': 'Danh mục theo dõi của tôi',
+  'wl.search': 'Tìm cổ phiếu, tiền mã hóa hoặc hàng hóa theo tên hoặc mã',
+  'wl.add': 'Thêm',
+  'wl.added': 'Đã thêm',
+  'wl.remove': 'Xóa',
+  'wl.empty': 'Chưa có tài sản nào được thêm. Hãy tìm qua “Thêm vào danh mục theo dõi”.',
+  'wl.noResult': 'Không có trong danh sách demo. Ở dịch vụ thực tế, tài sản được kết nối trực tiếp qua tính năng tìm mã của API dữ liệu thị trường.',
+  'wl.limit': 'Đã đạt số lượng tối đa',
+  'wl.estimated': 'Ước tính',
+  'wl.method': 'Giá trị được ước tính bằng biên độ của tài sản tham chiếu × độ nhạy (β) ± biên độ biến động riêng. Ở dịch vụ thực tế, β và biên độ biến động được tính từ giá của chính tài sản đó.',
+}
+
+export const DICTS: Record<Lang, Dict> = { ko, en, ja, zh, tr, id, vi }
 
 export function translate(lang: Lang, key: I18nKey): string {
   return DICTS[lang][key] ?? ko[key]
@@ -357,6 +483,8 @@ export function directionLabel(dir: Direction, lang: Lang = 'ko'): string {
     ja: { HAWKISH: 'タカ派', NEUTRAL: '中立', DOVISH: 'ハト派' },
     zh: { HAWKISH: '鹰派', NEUTRAL: '中性', DOVISH: '鸽派' },
     tr: { HAWKISH: 'Şahin', NEUTRAL: 'Nötr', DOVISH: 'Güvercin' },
+    id: { HAWKISH: 'Hawkish', NEUTRAL: 'Netral', DOVISH: 'Dovish' },
+    vi: { HAWKISH: 'Diều hâu', NEUTRAL: 'Trung lập', DOVISH: 'Bồ câu' },
   }
   return map[lang][dir]
 }
@@ -372,6 +500,8 @@ export function trendLabel(trend: Trend, lang: Lang = 'ko'): string {
     ja: { ACCELERATING: '加速', STABLE: '横ばい', DECELERATING: '減速' },
     zh: { ACCELERATING: '加速', STABLE: '持平', DECELERATING: '放缓' },
     tr: { ACCELERATING: 'Hızlanan', STABLE: 'Yatay', DECELERATING: 'Yavaşlayan' },
+    id: { ACCELERATING: 'Berakselerasi', STABLE: 'Mendatar', DECELERATING: 'Melambat' },
+    vi: { ACCELERATING: 'Tăng tốc', STABLE: 'Đi ngang', DECELERATING: 'Chậm lại' },
   }
   return map[lang][trend]
 }
@@ -383,6 +513,8 @@ export function verdictLabel(verdict: Verdict, lang: Lang = 'ko'): string {
     ja: { CONSISTENT: '一致', PARTIAL: '一部一致', CONFLICT: '不一致' },
     zh: { CONSISTENT: '一致', PARTIAL: '部分一致', CONFLICT: '冲突' },
     tr: { CONSISTENT: 'Tutarlı', PARTIAL: 'Kısmen Tutarlı', CONFLICT: 'Çelişkili' },
+    id: { CONSISTENT: 'Konsisten', PARTIAL: 'Sebagian Konsisten', CONFLICT: 'Bertentangan' },
+    vi: { CONSISTENT: 'Nhất quán', PARTIAL: 'Nhất quán một phần', CONFLICT: 'Mâu thuẫn' },
   }
   return map[lang][verdict]
 }
@@ -394,6 +526,8 @@ export function policyVerdictLabel(v: PolicyVerdict, lang: Lang = 'ko'): string 
     ja: { effective: '効果あり', 'needs-fix': '改善必要', backfire: '逆効果懸念' },
     zh: { effective: '有效', 'needs-fix': '需完善', backfire: '反作用风险' },
     tr: { effective: 'Etkili', 'needs-fix': 'Revizyon Gerekli', backfire: 'Ters Etki Riski' },
+    id: { effective: 'Efektif', 'needs-fix': 'Perlu Penyesuaian', backfire: 'Risiko Efek Balik' },
+    vi: { effective: 'Hiệu quả', 'needs-fix': 'Cần điều chỉnh', backfire: 'Rủi ro phản tác dụng' },
   }
   return map[lang][v]
 }
@@ -405,6 +539,8 @@ export function impactLabelText(l: ImpactLabel, lang: Lang = 'ko'): string {
     ja: { favorable: '有利', neutral: '中立', unfavorable: '不利' },
     zh: { favorable: '有利', neutral: '中性', unfavorable: '不利' },
     tr: { favorable: 'Olumlu', neutral: 'Nötr', unfavorable: 'Olumsuz' },
+    id: { favorable: 'Menguntungkan', neutral: 'Netral', unfavorable: 'Merugikan' },
+    vi: { favorable: 'Thuận lợi', neutral: 'Trung lập', unfavorable: 'Bất lợi' },
   }
   return map[lang][l]
 }
@@ -416,6 +552,8 @@ export function biasLabel(b: Bias, lang: Lang = 'ko'): string {
     ja: { tightening: '引締め寄り', neutral: '中立', easing: '緩和寄り' },
     zh: { tightening: '偏紧缩', neutral: '中性', easing: '偏宽松' },
     tr: { tightening: 'Sıkılaşma eğilimi', neutral: 'Nötr', easing: 'Gevşeme eğilimi' },
+    id: { tightening: 'Cenderung ketat', neutral: 'Netral', easing: 'Cenderung longgar' },
+    vi: { tightening: 'Thiên về thắt chặt', neutral: 'Trung lập', easing: 'Thiên về nới lỏng' },
   }
   return map[lang][b]
 }
@@ -427,6 +565,8 @@ export function assetClassLabel(c: AssetClass, lang: Lang = 'ko'): string {
     ja: { equity: '株式', crypto: '暗号資産', commodity: 'コモディティ' },
     zh: { equity: '股票', crypto: '加密货币', commodity: '大宗商品' },
     tr: { equity: 'Hisse', crypto: 'Kripto', commodity: 'Emtia' },
+    id: { equity: 'Saham', crypto: 'Kripto', commodity: 'Komoditas' },
+    vi: { equity: 'Cổ phiếu', crypto: 'Tiền mã hóa', commodity: 'Hàng hóa' },
   }
   return map[lang][c]
 }
@@ -438,6 +578,8 @@ export function sensitivityLabel(m: Move, lang: Lang = 'ko'): string {
     ja: { up: '同方向', down: '逆方向', flat: '影響小' },
     zh: { up: '同向', down: '反向', flat: '影响较小' },
     tr: { up: 'Aynı yön', down: 'Ters yön', flat: 'Düşük etki' },
+    id: { up: 'Searah', down: 'Berlawanan arah', flat: 'Dampak kecil' },
+    vi: { up: 'Cùng chiều', down: 'Ngược chiều', flat: 'Ảnh hưởng nhỏ' },
   }
   return map[lang][m]
 }
@@ -449,6 +591,8 @@ export function sourceStatusLabel(s: SourceStatus, lang: Lang = 'ko'): string {
     ja: { ok: '正常', delayed: '遅延', planned: '予定' },
     zh: { ok: '正常', delayed: '延迟', planned: '计划中' },
     tr: { ok: 'Normal', delayed: 'Gecikmeli', planned: 'Planlanan' },
+    id: { ok: 'Normal', delayed: 'Tertunda', planned: 'Direncanakan' },
+    vi: { ok: 'Bình thường', delayed: 'Chậm trễ', planned: 'Dự kiến' },
   }
   return map[lang][s]
 }
@@ -461,6 +605,8 @@ export function pressureLabelText(p: number, lang: Lang = 'ko'): string {
     ja: ['強い緩和圧力', '緩和優位', 'やや緩和優位', '中立', 'やや引締め優位', '引締め優位', '強い引締め圧力'],
     zh: ['强宽松压力', '宽松占优', '轻微宽松占优', '中性', '轻微紧缩占优', '紧缩占优', '强紧缩压力'],
     tr: ['Güçlü Gevşeme Baskısı', 'Gevşeme Eğilimi', 'Hafif Gevşeme Eğilimi', 'Nötr', 'Hafif Sıkılaşma Eğilimi', 'Sıkılaşma Eğilimi', 'Güçlü Sıkılaşma Baskısı'],
+    id: ['Tekanan Pelonggaran Kuat', 'Condong Pelonggaran', 'Sedikit Condong Pelonggaran', 'Netral', 'Sedikit Condong Pengetatan', 'Condong Pengetatan', 'Tekanan Pengetatan Kuat'],
+    vi: ['Áp lực nới lỏng mạnh', 'Nghiêng về nới lỏng', 'Hơi nghiêng về nới lỏng', 'Trung lập', 'Hơi nghiêng về thắt chặt', 'Nghiêng về thắt chặt', 'Áp lực thắt chặt mạnh'],
   }
   return map[lang][idx]
 }
@@ -473,6 +619,8 @@ export function stanceLabelText(index: number, lang: Lang = 'ko'): string {
     ja: { easing: '世界的に緩和寄り', tightening: '世界的に引締め寄り', mixed: '方向感模索（国ごとに交錯）' },
     zh: { easing: '全球偏向宽松', tightening: '全球偏向紧缩', mixed: '方向探索（各国分化）' },
     tr: { easing: 'Küresel Gevşeme Eğilimi', tightening: 'Küresel Sıkılaşma Eğilimi', mixed: 'Yön Arayışı (Ülkeler Arası Ayrışma)' },
+    id: { easing: 'Global Cenderung Longgar', tightening: 'Global Cenderung Ketat', mixed: 'Mencari Arah (Berbeda Antarnegara)' },
+    vi: { easing: 'Toàn cầu thiên về nới lỏng', tightening: 'Toàn cầu thiên về thắt chặt', mixed: 'Dò tìm hướng đi (phân hóa giữa các nước)' },
   }
   return map[lang][k]
 }

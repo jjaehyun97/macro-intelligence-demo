@@ -390,6 +390,102 @@ export const packs: Record<CountryCode, CountryPack> = {
     },
     reference: null,
   },
+  ID: {
+    code: 'ID', ko: '인도네시아', cb: '인도네시아 중앙은행', cbShort: 'BI', governor: '인도네시아 중앙은행 총재', rateName: 'BI 기준금리', usdLevel: 16400,
+    domestic: {
+      probs: { BASE: 48, HAWKISH: 12, DOVISH: 33, CRISIS: 7 }, step: 0.25, crisisUp: true, confidence: 0.6,
+      headline: '물가는 목표 범위 안에서 안정적이지만, 루피아 약세와 재정 우려가 추가 인하 속도를 늦추고 있습니다.',
+      scenarioText: {
+        BASE: S('동결·관망', '루피아 안정을 확인하며 4.75%를 유지합니다.', ['CPI 2%대 유지', '루피아/달러 16,000대 안정', '외국인 국채 자금 순유입']),
+        HAWKISH: S('방어적 인상', '루피아가 급락하면 3개월 안에 0.25%p 올려 자본 유출을 막습니다.', ['루피아 1개월 −4% 이상', '미 국채 금리 급등', '외국인 국채 자금 순유출']),
+        DOVISH: S('완화 지속', '루피아가 안정되면 성장 지원을 위해 0.25%p씩 두 차례 내립니다.', ['미 연준 인하', '루피아 강세 전환', '소비 둔화 지속']),
+        CRISIS: S('통화 방어 대응', '재정 신뢰가 흔들려 루피아가 폭락하면 긴급 인상과 외환 개입에 나섭니다.', ['루피아 1주 −7%', '국채 10년 금리 급등', '국가 신용등급 전망 하향']),
+      },
+      index: { name: 'IDX 종합지수(IHSG)', current: '7,650 (예시)', beta: 1.2 },
+      household: [
+        { name: '가계대출 증가율 YoY', value: '+9.5%', note: '소득 증가율을 웃돔', level: 'watch' },
+        { name: '온라인 소액대출(핀테크) 잔액 YoY', value: '+29%', note: '청년층 연체 증가', level: 'warning' },
+        { name: '소비자신뢰지수', value: '117', note: '중산층 구매력 약화로 하락', level: 'watch' },
+        { name: '주택담보대출(KPR) 증가율 YoY', value: '+8.1%', note: '보조금 주택 중심', level: 'stable' },
+      ],
+      loan: { principal: 800_000_000, income: 240_000_000, variableRate: 10.5, fixedRate: 9.5, deposit: 100_000_000, years: 15 },
+      diagnosis: { regime: '저물가 속 통화 방어형 완화', headline: '물가는 낮지만 중산층 소비가 약해지고 있고, 루피아와 재정에 대한 신뢰가 금리 인하의 한계를 정하고 있습니다.' },
+      causes: [
+        { title: '루피아 약세와 자본 유출 위험', scope: '국내', level: 'warning', mechanism: '국채의 외국인 보유 비중이 높아, 대외 금리가 오르거나 재정 우려가 커지면 자금이 빠르게 빠져나갑니다.', evidence: ['루피아/달러 1개월 −1.2%', '외국인 국채 보유 비중 14%(예시)'] },
+        { title: '중산층 구매력 약화', scope: '국내', level: 'watch', mechanism: '제조업 일자리가 줄고 비공식 고용이 늘어 중산층 소비 여력이 줄었습니다.', evidence: ['소비자신뢰지수 117', '비공식 고용 비중 59%(예시)'] },
+        { title: '재정 지출 확대 우려', scope: '국내', level: 'watch', mechanism: '대규모 복지·급식 사업으로 재정적자가 법정 한도에 가까워져 국채 금리에 부담을 줍니다.', evidence: ['재정적자 GDP 대비 2.8%(예시)', '국채 10년 금리 6.6%(예시)'] },
+      ],
+      critiques: [
+        { title: '성장 지원과 통화 안정이 충돌한다', body: '금리를 내리면 루피아가 약해지고, 지키려면 성장이 둔화합니다. 중앙은행이 두 목표 사이에서 신호를 흐리고 있습니다.' },
+        { title: '중앙은행의 국채 매입이 독립성 우려를 키운다', body: '정부 사업 재원을 돕는 국채 매입이 이어지면 물가 안정 의지에 대한 신뢰가 약해질 수 있습니다.' },
+      ],
+      speech: { title: '"루피아 안정을 지키는 범위 안에서 성장을 돕겠습니다"', paragraphs: ['인도네시아의 물가는 목표 범위 안에 있습니다. 그러나 루피아의 안정 없이는 물가 안정도, 성장도 지킬 수 없습니다.', '환율이 안정적인 동안에는 신중하게 금리를 내려 성장을 돕겠습니다. 자본 유출 압력이 커지면 외환 개입과 금리로 단호하게 대응하겠습니다.', '정부는 재정적자 한도를 지켜 시장의 신뢰를 유지해 주시기 바랍니다.'] },
+      prescriptions: [
+        { priority: 1, area: '통화', owner: '인도네시아 중앙은행', action: '루피아 변동성이 낮은 구간에서만 0.25%p씩 인하한다.', effect: '자본 유출 없이 대출 금리를 낮춘다.', tradeoff: '인하 속도가 느려 경기 회복이 더디다.', kpi: '루피아/달러 1개월 변동 ±2% 이내', horizon: '3개월' },
+        { priority: 2, area: '재정·고용', owner: '재무부', action: '재정적자를 GDP 대비 3% 이내로 유지하고 지출 우선순위를 조정한다.', effect: '국채 금리와 루피아 신뢰를 지킨다.', tradeoff: '복지 사업 확대 속도가 늦어진다.', kpi: '재정적자 GDP 대비 3% 이하', horizon: '6~12개월' },
+        { priority: 3, area: '거시건전성', owner: '금융감독청(OJK)', action: '온라인 소액대출의 금리 상한과 대출 한도를 강화한다.', effect: '청년층 연체와 가계 부채 위험을 줄인다.', tradeoff: '저신용층의 자금 접근이 줄어든다.', kpi: '핀테크 대출 연체율 2.5% 이하', horizon: '3개월' },
+      ],
+      triggers: [
+        { condition: '미 연준 인하 + 루피아 강세 전환', response: '0.25%p 인하를 권고합니다.', scenario: 'DOVISH' },
+        { condition: '루피아 1개월 −4% 이상 + 외국인 국채 자금 순유출', response: '인하를 멈추고 방어적 인상을 권고합니다.', scenario: 'HAWKISH' },
+        { condition: '루피아 1주 −7% + 국채 10년 금리 급등', response: '긴급 인상과 외환 개입으로 대응합니다.', scenario: 'CRISIS' },
+      ],
+      govPolicies: [
+        { area: '재정·경기 대응', current: '무상 급식 프로그램(MBG) 전국 확대', verdict: 'needs-fix', assessment: '영양 개선 효과는 있지만 재원 규모가 커 재정적자 한도를 압박합니다.', improvement: '지원 대상을 단계적으로 넓히고 지방 조달 효율을 높입니다.', targetIndicator: '재정적자 · 국채 10년 금리', pathway: '재정 신뢰가 유지되면 루피아가 안정돼 금리 인하 여지가 생깁니다.' },
+        { area: '구조개혁', current: '니켈 등 광물 원광 수출 금지와 국내 가공 의무화', verdict: 'effective', assessment: '제련·배터리 투자가 늘어 수출 부가가치가 커졌습니다.', improvement: '특정 광물 의존을 줄이고 제조업 일자리로 이어지게 합니다.', targetIndicator: '제조업 수출 · 경상수지', pathway: '경상수지가 개선되면 루피아 변동성이 줄어듭니다.' },
+      ],
+      credit: { name: '가계대출 증가율 YoY', value: '+9.5%' },
+    },
+    reference: null,
+  },
+  VN: {
+    code: 'VN', ko: '베트남', cb: '베트남 국가은행', cbShort: 'SBV', governor: '베트남 국가은행 총재', rateName: '재할인(리파이낸싱) 금리', usdLevel: 26300,
+    domestic: {
+      probs: { BASE: 55, HAWKISH: 20, DOVISH: 18, CRISIS: 7 }, step: 0.5, crisisUp: true, confidence: 0.58,
+      headline: '수출과 투자로 7%대 고성장이 이어지지만, 빠른 신용 팽창과 동화 약세가 물가와 금융안정 부담을 키우고 있습니다.',
+      scenarioText: {
+        BASE: S('동결·관망', '성장을 뒷받침하며 4.5%를 유지합니다.', ['CPI 3%대 유지', '동/달러 완만한 약세', '신용 증가율 목표 범위']),
+        HAWKISH: S('긴축 전환', '동화 약세와 물가가 함께 커지면 3개월 안에 0.5%p 올립니다.', ['CPI 4.5% 상회', '동/달러 1개월 −3% 이상', '신용 증가율 20% 상회']),
+        DOVISH: S('추가 완화', '대미 수출이 급감하면 성장 방어를 위해 0.5%p 내립니다.', ['대미 수출 급감', '제조업 PMI 50 하회', '미 연준 인하']),
+        CRISIS: S('금융 불안 대응', '부동산·회사채 부실이 은행으로 번지면 유동성 공급과 환율 방어에 나섭니다.', ['부동산 개발사 회사채 연쇄 부도', '은행 예금 인출', '동/달러 1주 −5%']),
+      },
+      index: { name: 'VN지수', current: '1,480 (예시)', beta: 1.3 },
+      household: [
+        { name: '신용(대출) 증가율 YoY', value: '+18.5%', note: '명목 성장률을 크게 웃돔', level: 'warning' },
+        { name: '주택가격 YoY (하노이·호찌민 아파트)', value: '+22%', note: '소득 대비 부담 급증', level: 'warning' },
+        { name: '소비자금융 연체율', value: '4.1%', note: '저소득층 중심 상승', level: 'watch' },
+        { name: '금 보유 선호(국내외 금값 차이)', value: '+9%', note: '동화 불신으로 금 수요 확대', level: 'watch' },
+      ],
+      loan: { principal: 2_000_000_000, income: 480_000_000, variableRate: 9.0, fixedRate: 8.0, deposit: 300_000_000, years: 20 },
+      diagnosis: { regime: '고성장 속 신용 과열', headline: '성장은 강하지만 대출과 집값이 너무 빠르게 늘고 있고, 수출이 미국 관세에 크게 좌우되는 구조입니다.' },
+      causes: [
+        { title: '빠른 신용 팽창', scope: '국내', level: 'warning', mechanism: '성장 목표를 맞추려 신용 증가율 목표를 높게 잡아, 자금이 부동산과 주식으로 흘러들고 있습니다.', evidence: ['신용 증가율 +18.5%', '아파트 가격 +22%'] },
+        { title: '동화 약세 압력', scope: '국내', level: 'watch', mechanism: '저금리와 달러 수요로 동화가 약해져 수입 물가가 오르고 외환보유액이 줄어듭니다.', evidence: ['동/달러 1개월 −0.8%', '외환보유액 수입 2.4개월분(예시)'] },
+        { title: '대미 수출 의존', scope: '국내', level: 'watch', mechanism: '수출의 약 30%가 미국으로 가기 때문에 관세와 미국 소비에 성장이 크게 흔들립니다.', evidence: ['대미 수출 비중 30%(예시)', '수출 증가율 +14%(예시)'] },
+      ],
+      critiques: [
+        { title: '성장 목표가 금융안정을 밀어내고 있다', body: '8% 성장 목표에 맞춰 신용을 늘리면 부동산·회사채 부실이 다시 쌓일 수 있습니다.' },
+        { title: '금리와 환율 관리가 불투명하다', body: '행정 지도로 대출 금리와 환율을 조정해, 시장이 정책 방향을 예측하기 어렵습니다.' },
+      ],
+      speech: { title: '"성장을 뒷받침하되, 물가와 환율 안정을 놓치지 않겠습니다"', paragraphs: ['베트남 경제는 수출과 투자에 힘입어 높은 성장을 이어 가고 있습니다. 그러나 신용이 너무 빠르게 늘면 그 대가를 나중에 치르게 됩니다.', '금리를 낮게 유지해 기업을 돕되, 신용이 생산과 수출로 가도록 관리하겠습니다. 동화 가치가 흔들리면 외환보유액과 금리로 대응하겠습니다.', '은행은 부동산 투기성 대출을 줄이고, 정부는 공공투자 집행 속도를 높여 주시기 바랍니다.'] },
+      prescriptions: [
+        { priority: 1, area: '거시건전성', owner: '베트남 국가은행', action: '부동산·증권 관련 대출의 위험 가중치를 높이고 신용 증가율 목표를 16% 이하로 낮춘다.', effect: '자산 가격 과열과 부실 누적을 막는다.', tradeoff: '단기 성장률이 목표에 못 미칠 수 있다.', kpi: '신용 증가율 16% 이하', horizon: '6~12개월' },
+        { priority: 2, area: '통화', owner: '베트남 국가은행', action: '환율 변동 폭을 넓히고 외환보유액을 수입 3개월분 이상으로 다시 쌓는다.', effect: '대외 충격을 흡수할 여력을 키운다.', tradeoff: '단기적으로 수입 물가가 오른다.', kpi: '외환보유액 수입 3개월분 이상', horizon: '6~12개월' },
+        { priority: 3, area: '구조개혁', owner: '재무부', action: '회사채 시장 공시와 신용평가를 의무화하고 수출 시장을 다변화한다.', effect: '부실 전염과 대미 의존을 줄인다.', tradeoff: '기업의 자금 조달 비용이 오른다.', kpi: '대미 수출 비중 25% 이하', horizon: '1년 이상' },
+      ],
+      triggers: [
+        { condition: '대미 수출 급감 + 제조업 PMI 50 하회', response: '0.5%p 인하를 권고합니다.', scenario: 'DOVISH' },
+        { condition: 'CPI 4.5% 상회 + 동/달러 1개월 −3% 이상', response: '0.5%p 인상을 권고합니다.', scenario: 'HAWKISH' },
+        { condition: '부동산 개발사 회사채 연쇄 부도 + 은행 예금 인출', response: '유동성 공급과 환율 방어로 대응합니다.', scenario: 'CRISIS' },
+      ],
+      govPolicies: [
+        { area: '재정·경기 대응', current: '공공투자 확대(남북 고속철도·전력망)', verdict: 'effective', assessment: '물류와 전력 병목을 풀어 제조업 투자를 뒷받침합니다.', improvement: '집행률을 높이고 사업 선정의 투명성을 강화합니다.', targetIndicator: '공공투자 집행률 · 외국인 직접투자', pathway: '투자가 늘면 신용 팽창에 기대지 않고도 성장을 유지할 수 있습니다.' },
+        { area: '부동산·가계부채', current: '신용 증가율 목표 상향과 대출 금리 인하 지도', verdict: 'backfire', assessment: '성장에는 도움이 되지만 자금이 부동산으로 몰려 집값과 부실 위험을 키웁니다.', improvement: '신용 목표를 낮추고 생산·수출 부문에 우선 배분합니다.', targetIndicator: '신용 증가율 · 아파트 가격', pathway: '자산 과열이 진정되면 금융 불안 없이 저금리를 유지할 수 있습니다.' },
+      ],
+      credit: { name: '신용(대출) 증가율 YoY', value: '+18.5%' },
+    },
+    reference: null,
+  },
 }
 
 export function getPack(code: CountryCode): CountryPack {

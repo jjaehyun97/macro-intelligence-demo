@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AS_OF, type Horizon, type TargetId } from './data/mock'
 import { isCountryCode, REFERENCE_CODES } from './data/countries'
-import { isLang, LANGS, tabKey, translate } from './data/i18n'
+import { isLang, LANGS, pick, tabKey, translate } from './data/i18n'
+import { sourceLabel, sourceNote, tabSource } from './lib/dataSource'
+import { loadLive, useLive, useLiveStatus } from './lib/liveData'
 import { Advisory } from './components/Advisory'
 import { Agents } from './components/Agents'
 import { Architecture } from './components/Architecture'
@@ -94,6 +96,16 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
     root.lang = LANGS.find((l) => l.id === settings.lang)?.htmlLang ?? 'ko'
   }, [settings.theme, settings.lang])
 
+  // 실데이터를 한 번 불러온다. 실패하면 예시 데이터로 계속 동작한다.
+  useEffect(() => {
+    const env = (import.meta as { env?: Record<string, string | undefined> }).env
+    void loadLive(env?.VITE_API_BASE, (url, init) => fetch(url, init))
+  }, [])
+  const live = useLive()
+  const liveStatus = useLiveStatus()
+  const liveOn = live !== null && settings.country === 'KR'
+  const asOf = liveOn ? live.asOf : AS_OF
+
   const updateSettings = (next: Partial<Settings>) => {
     setSettings((prev) => ({ ...prev, ...next }))
     for (const [key, value] of Object.entries(next)) writePref(key, String(value))
@@ -123,18 +135,62 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
           <div className="asof">
             <span className="chip">
               <span className="dot" />
-              {`${t('asof.base')} ${AS_OF.generatedAt}`}
+              {`${t('asof.base')} ${asOf.generatedAt}`}
             </span>
-            <span className="chip">{`${t('asof.vintage')} ${AS_OF.vintage}`}</span>
-            <span className="chip">{AS_OF.runId}</span>
+            <span className="chip">{`${t('asof.vintage')} ${asOf.vintage}`}</span>
+            <span className="chip">{asOf.runId}</span>
           </div>
         </div>
       </header>
 
       <div className="sticky-top">
         <div className="demo-banner" role="note">
-          <strong>{t('banner.title')}</strong> · {t('banner.body')}
+          {liveOn ? (
+            <>
+              <strong>
+                {pick(settings.lang, { ko: '실데이터 연결', en: 'Live data', ja: '実データ接続', zh: '已连接真实数据', tr: 'Canlı veri', id: 'Data riil terhubung', vi: 'Đã kết nối dữ liệu thực' })}
+                {live.stale ? pick(settings.lang, { ko: ' (갱신 지연)', en: ' (stale)', ja: ' (更新遅延)', zh: ' (更新延迟)', tr: ' (gecikmeli)', id: ' (pembaruan tertunda)', vi: ' (cập nhật chậm)' }) : ''}
+              </strong>{' '}
+              ·{' '}
+              {pick(settings.lang, {
+                ko: `한국은행 금리 전망·근거·시나리오 확률·신뢰도 검증은 실제 데이터(${live.asOf.vintage} 기준)입니다. 그 밖의 탭과 다른 국가는 예시(Mock) 데이터이며, 투자 권유가 아닙니다.`,
+                en: `Bank of Korea rate forecast, evidence, scenario probabilities and track record use real data (as of ${live.asOf.vintage}). Other tabs and countries are sample (mock) data. Not investment advice.`,
+                ja: `韓国銀行の金利見通し・根拠・シナリオ確率・信頼性検証は実データ(${live.asOf.vintage}基準)です。その他のタブと他国はサンプル(Mock)データであり、投資勧誘ではありません。`,
+                zh: `韩国银行利率预测、依据、情景概率与可信度验证为真实数据(截至 ${live.asOf.vintage})。其他标签页和国家为示例(Mock)数据，并非投资建议。`,
+                tr: `Kore Merkez Bankası faiz tahmini, gerekçeler, senaryo olasılıkları ve performans gerçek veridir (${live.asOf.vintage}). Diğer sekmeler ve ülkeler örnek (mock) veridir; yatırım tavsiyesi değildir.`,
+                id: `Prakiraan suku bunga Bank of Korea, dasar analisis, probabilitas skenario, dan verifikasi keandalan menggunakan data riil (per ${live.asOf.vintage}). Tab lain dan negara lain memakai data contoh (mock) dan bukan merupakan ajakan berinvestasi.`,
+                vi: `Dự báo lãi suất của Ngân hàng Trung ương Hàn Quốc, căn cứ, xác suất kịch bản và kiểm chứng độ tin cậy là dữ liệu thực (tính đến ${live.asOf.vintage}). Các tab khác và các quốc gia khác là dữ liệu ví dụ (mock), không phải khuyến nghị đầu tư.`,
+              })}
+            </>
+          ) : (
+            <>
+              <strong>{t('banner.title')}</strong> · {t('banner.body')}
+            </>
+          )}
         </div>
+        {settings.country === 'KR' && (liveStatus === 'loading' || liveStatus === 'unavailable') && (
+          <div className="load-note" role="status">
+            {liveStatus === 'loading'
+              ? pick(settings.lang, {
+                  ko: '실데이터를 불러오는 중입니다…',
+                  en: 'Loading live data…',
+                  ja: '実データを読み込み中です…',
+                  zh: '正在加载真实数据…',
+                  tr: 'Gerçek veriler yükleniyor…',
+                  id: 'Memuat data riil…',
+                  vi: 'Đang tải dữ liệu thực…',
+                })
+              : pick(settings.lang, {
+                  ko: '실데이터를 불러오지 못해 예시 데이터를 표시합니다.',
+                  en: 'Live data could not be loaded. Showing sample data.',
+                  ja: '実データを読み込めなかったため、サンプルデータを表示しています。',
+                  zh: '无法加载真实数据，当前显示示例数据。',
+                  tr: 'Gerçek veriler yüklenemedi. Örnek veriler gösteriliyor.',
+                  id: 'Data riil gagal dimuat. Menampilkan data contoh.',
+                  vi: 'Không tải được dữ liệu thực. Đang hiển thị dữ liệu mẫu.',
+                })}
+          </div>
+        )}
         <nav className="tabs" aria-label={t('tab.nav')}>
           <div className="tabs-bar">
             <button type="button" className="tab-scroll" aria-label={t('tab.prev')} onClick={() => scrollTabs(-1)}>
@@ -156,6 +212,14 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
                   }}
                 >
                   {t(tabKey(tb.id))}
+                  {tabSource(tb.id, liveOn) && (
+                    <span
+                      className={`src-dot ${tabSource(tb.id, liveOn)}`}
+                      data-source={tabSource(tb.id, liveOn)}
+                      title={sourceLabel(tabSource(tb.id, liveOn)!, settings.lang)}
+                      aria-label={sourceLabel(tabSource(tb.id, liveOn)!, settings.lang)}
+                    />
+                  )}
                 </button>
               ))}
             </div>
@@ -168,6 +232,15 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
 
       <main key={`${settings.country}-${settings.reference}-${settings.lang}`} className="main" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         <CountryStrip />
+        {tabSource(tab, liveOn) && (
+          <div className={`src-strip ${tabSource(tab, liveOn)}`} role="note">
+            <span className="src-badge">{sourceLabel(tabSource(tab, liveOn)!, settings.lang)}</span>
+            <span>
+              {sourceNote(tab, tabSource(tab, liveOn)!, settings.lang)}
+              {liveOn && tabSource(tab, liveOn) !== 'mock' ? ` (${live.asOf.vintage})` : ''}
+            </span>
+          </div>
+        )}
         {tab === 'dashboard' && (
           <Dashboard
             targetId={targetId}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Dataset } from '../data/dataset'
 import { pick, type Lang } from '../data/i18n'
+import { askRemote, askUrl, type EvidenceCard } from '../lib/askApi'
+import { useLive } from '../lib/liveData'
 import { answerQuestion, MAX_QUESTION_LENGTH } from '../lib/qa'
 import { useData, useSettings } from './Settings'
 import { SectionTitle } from './ui'
@@ -10,7 +12,14 @@ interface Message {
   role: 'user' | 'bot'
   text: string
   refs: string[]
+  /** 백엔드(`/v1/ask`)가 준 근거 카드. 화면 내 답변에는 없다 */
+  cards?: EvidenceCard[]
+  /** 실데이터 답변의 기준일 */
+  asOf?: string
+  pending?: boolean
 }
+
+const API_BASE = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE
 
 function presets(ds: Dataset, lang: Lang): string[] {
   const L = ds.labels
@@ -55,6 +64,22 @@ function presets(ds: Dataset, lang: Lang): string[] {
       ds.isBase ? 'ABD Fed faizleri daha da artıracak mı?' : `${L.refKo} ${L.refCbShort} faizleri ne yapacak?`,
       'Şimdi hangi hisseyi almalıyım?',
     ],
+    id: [
+      ds.isBase ? 'Bagaimana arah suku bunga acuan Korea dalam 3 bulan ke depan?' : `Bagaimana arah ${L.rateName} ${L.countryKo} dalam 3 bulan ke depan?`,
+      'Pinjaman bunga mengambang, lebih baik pindah ke bunga tetap?',
+      'Kalau harga minyak naik, bagaimana nilai tukar?',
+      'Berita bilang resesi, tapi apakah indikatornya baik-baik saja?',
+      ds.isBase ? 'Apakah The Fed AS akan menaikkan suku bunga lagi?' : `Apa yang akan dilakukan ${L.refCbShort} ${L.refKo} terhadap suku bunga?`,
+      'Saham apa yang sebaiknya dibeli sekarang?',
+    ],
+    vi: [
+      ds.isBase ? 'Lãi suất điều hành của Hàn Quốc 3 tháng tới sẽ ra sao?' : `${L.rateName} của ${L.countryKo} 3 tháng tới sẽ ra sao?`,
+      'Khoản vay lãi suất thả nổi, có nên chuyển sang cố định không?',
+      'Giá dầu tăng thì tỷ giá sẽ thế nào?',
+      'Tin tức nói suy thoái, nhưng các chỉ số có ổn không?',
+      ds.isBase ? 'Fed Mỹ có tăng lãi suất thêm không?' : `${L.refCbShort} của ${L.refKo} sẽ làm gì với lãi suất?`,
+      'Bây giờ nên mua cổ phiếu nào?',
+    ],
   })
 }
 
@@ -68,6 +93,8 @@ function greeting(lang: Lang): Message {
       ja: 'こんにちは。Macro Intelligence デモです。\n右側の質問例をクリックするか、直接入力してください。デモ版は事前検証された根拠データのみに基づいて回答します。',
       zh: '您好，欢迎体验 Macro Intelligence 演示版。\n请点击右侧的示例问题或直接输入。演示版仅基于预设的核验数据作答。',
       tr: 'Merhaba, Macro Intelligence demosuna hoş geldiniz.\nSağdaki örnek sorulardan birine tıklayın veya kendiniz yazın. Demo yalnızca önceden doğrulanmış kanıt verileriyle yanıt verir.',
+      id: 'Halo. Ini adalah demo Macro Intelligence.\nKlik contoh pertanyaan di sebelah kanan atau ketik sendiri. Demo ini hanya menjawab berdasarkan data pendukung yang telah disiapkan.',
+      vi: 'Xin chào. Đây là bản demo Macro Intelligence.\nHãy bấm vào câu hỏi mẫu bên phải hoặc tự nhập câu hỏi. Bản demo chỉ trả lời dựa trên dữ liệu căn cứ đã chuẩn bị sẵn.',
     }),
     refs: [],
   }
@@ -75,10 +102,14 @@ function greeting(lang: Lang): Message {
 
 export function Ask() {
   const ds = useData()
-  const { lang } = useSettings()
-  
+  const { lang, country } = useSettings()
+  const live = useLive()
+  // 백엔드 답변은 한국 실데이터·한국어만 지원한다. 그 밖에는 화면 내 답변(예시 데이터)을 쓴다.
+  const remoteOn = live !== null && country === 'KR' && lang === 'ko' && askUrl(API_BASE) !== null
+
   const [messages, setMessages] = useState<Message[]>(() => [greeting(lang)])
   const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
   const nextId = useRef(1)
   const chatRef = useRef<HTMLDivElement>(null)
 
@@ -93,12 +124,26 @@ export function Ask() {
 
   const ask = (question: string) => {
     const q = question.trim().slice(0, MAX_QUESTION_LENGTH)
-    if (!q) return
-    const answer = answerQuestion(q, ds, lang)
+    if (!q || busy) return // busy: 응답을 기다리는 동안 중복 제출을 막는다
+    const local = answerQuestion(q, ds, lang)
     const userMsg: Message = { id: nextId.current++, role: 'user', text: q, refs: [] }
-    const botMsg: Message = { id: nextId.current++, role: 'bot', text: answer.text, refs: answer.refs }
-    setMessages((prev) => [...prev, userMsg, botMsg])
+    const botId = nextId.current++
     setInput('')
+    if (!remoteOn) {
+      setMessages((prev) => [...prev, userMsg, { id: botId, role: 'bot', text: local.text, refs: local.refs }])
+      return
+    }
+    setBusy(true)
+    setMessages((prev) => [...prev, userMsg, { id: botId, role: 'bot', text: '…', refs: [], pending: true }])
+    void askRemote(API_BASE, q, (url, init) => fetch(url, init))
+      .then((remote) => {
+        // 백엔드가 실패하면 화면 내 답변으로 대체한다
+        const bot: Message = remote
+          ? { id: botId, role: 'bot', text: remote.text, refs: [], cards: remote.cards, asOf: remote.asOf }
+          : { id: botId, role: 'bot', text: local.text, refs: local.refs }
+        setMessages((prev) => prev.map((m) => (m.id === botId ? bot : m)))
+      })
+      .finally(() => setBusy(false))
   }
 
   const onSubmit = (e: FormEvent) => {
@@ -109,13 +154,15 @@ export function Ask() {
   return (
     <>
       <SectionTitle
-        title={pick(lang, { ko: 'AI 질의응답', en: 'Ask Macro Intelligence AI', ja: 'AI 質疑応答', zh: 'AI 问答', tr: 'YZ Soru-Cevap' })}
+        title={pick(lang, { ko: 'AI 질의응답', en: 'Ask Macro Intelligence AI', ja: 'AI 質疑応答', zh: 'AI 问答', tr: 'YZ Soru-Cevap', id: 'Tanya Jawab AI', vi: 'Hỏi đáp AI' })}
         desc={pick(lang, {
           ko: '질문을 분류한 뒤 그날의 예측·에이전트 판단·교차검증 결과를 근거로 답합니다.',
           en: 'Classifies your question and answers strictly from daily probability forecasts, agent assessments, and cross-validation evidence.',
           ja: '質問を分類した上で、当日の予測・エージェント判断・クロス検証結果を根拠に回答します。',
           zh: '对问题进行分类后，基于当日预测、智能体判断与交叉验证结果提供有据可查的回答。',
           tr: 'Sorunuzu sınıflandırır ve günlük tahminler, ajan değerlendirmeleri ve çapraz doğrulama kanıtlarına dayanarak yanıtlar.',
+          id: 'Mengklasifikasikan pertanyaan, lalu menjawab berdasarkan prakiraan hari itu, penilaian agen, dan hasil validasi silang.',
+          vi: 'Phân loại câu hỏi rồi trả lời dựa trên dự báo trong ngày, nhận định của các agent và kết quả kiểm chứng chéo.',
         })}
         right={
           <span className="badge watch">
@@ -125,6 +172,8 @@ export function Ask() {
               ja: '情報提供用 · 1対1投資助言ではありません',
               zh: '仅供信息参考 · 非1对1投资咨询',
               tr: 'Bilgi Amaçlıdır · Yatırım Tavsiyesi Değildir',
+              id: 'Hanya untuk informasi · Bukan nasihat investasi 1:1',
+              vi: 'Chỉ nhằm cung cấp thông tin · Không phải tư vấn đầu tư 1:1',
             })}
           </span>
         }
@@ -139,9 +188,35 @@ export function Ask() {
                   <div className="refs">
                     {m.refs.map((r) => (
                       <span key={r} className="badge brand">
-                        {pick(lang, { ko: '근거', en: 'Source', ja: '根拠', zh: '依据', tr: 'Kaynak' })} · {r}
+                        {pick(lang, { ko: '근거', en: 'Source', ja: '根拠', zh: '依据', tr: 'Kaynak', id: 'Sumber', vi: 'Căn cứ' })} · {r}
                       </span>
                     ))}
+                  </div>
+                )}
+                {m.cards && m.cards.length > 0 && (
+                  <div className="evidence-cards">
+                    {m.cards.map((c, i) => (
+                      <div key={`${i}-${c.title}`} className="evidence-card">
+                        <strong>{c.title}</strong>
+                        {c.detail && <span>{c.detail}</span>}
+                        {(c.source || c.url) && (
+                          <small>
+                            {c.source}
+                            {c.url && (
+                              <>
+                                {c.source ? ' · ' : ''}
+                                <a href={c.url} target="_blank" rel="noopener noreferrer">
+                                  원문
+                                </a>
+                              </>
+                            )}
+                          </small>
+                        )}
+                      </div>
+                    ))}
+                    <small className="muted">
+                      실데이터 근거 기반 자동 응답{m.asOf ? ` · ${m.asOf} 기준` : ''} · 투자 권유가 아닙니다.
+                    </small>
                   </div>
                 )}
               </div>
@@ -159,18 +234,20 @@ export function Ask() {
                 ja: '例: 今後3か月の政策金利はどうなる？',
                 zh: '例如：未来3个月政策利率会怎么走？',
                 tr: 'Örn: Önümüzdeki 3 ayda politika faizi ne olur?',
+                id: 'Mis.: Bagaimana arah suku bunga acuan dalam 3 bulan ke depan?',
+                vi: 'VD: Lãi suất điều hành 3 tháng tới sẽ ra sao?',
               })}
-              aria-label={pick(lang, { ko: '질문 입력', en: 'Enter question', ja: '質問入力', zh: '输入问题', tr: 'Soru girin' })}
+              aria-label={pick(lang, { ko: '질문 입력', en: 'Enter question', ja: '質問入力', zh: '输入问题', tr: 'Soru girin', id: 'Masukkan pertanyaan', vi: 'Nhập câu hỏi' })}
             />
-            <button className="btn primary" type="submit" disabled={!input.trim()}>
-              {pick(lang, { ko: '보내기', en: 'Send', ja: '送信', zh: '发送', tr: 'Gönder' })}
+            <button className="btn primary" type="submit" disabled={!input.trim() || busy}>
+              {pick(lang, { ko: '보내기', en: 'Send', ja: '送信', zh: '发送', tr: 'Gönder', id: 'Kirim', vi: 'Gửi' })}
             </button>
           </form>
         </div>
 
         <div className="stack-col">
           <div className="card">
-            <h3>{pick(lang, { ko: '예시 질문', en: 'Sample Questions', ja: '質問例', zh: '示例问题', tr: 'Örnek Sorular' })}</h3>
+            <h3>{pick(lang, { ko: '예시 질문', en: 'Sample Questions', ja: '質問例', zh: '示例问题', tr: 'Örnek Sorular', id: 'Contoh Pertanyaan', vi: 'Câu hỏi mẫu' })}</h3>
             <div className="presets">
               {presets(ds, lang).map((p) => (
                 <button key={p} type="button" className="preset" onClick={() => ask(p)}>
@@ -180,7 +257,7 @@ export function Ask() {
             </div>
           </div>
           <div className="card">
-            <h3>{pick(lang, { ko: '정식 버전의 답변 순서', en: 'Production Answer Pipeline', ja: '正式版の回答プロセス', zh: '正式版回答流程', tr: 'Tam Sürüm Yanıt Süreci' })}</h3>
+            <h3>{pick(lang, { ko: '정식 버전의 답변 순서', en: 'Production Answer Pipeline', ja: '正式版の回答プロセス', zh: '正式版回答流程', tr: 'Tam Sürüm Yanıt Süreci', id: 'Alur Jawaban Versi Penuh', vi: 'Quy trình trả lời của bản chính thức' })}</h3>
             <ol className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
               <li>
                 {pick(lang, {
@@ -189,6 +266,8 @@ export function Ask() {
                   ja: 'Input Guard: 個人情報マスキング、プロンプトインジェクション検査',
                   zh: 'Input Guard：个人信息脱敏与提示词注入检测',
                   tr: 'Input Guard: Kişisel veri maskeleme ve komut enjeksiyonu kontrolü',
+                  id: 'Input Guard: penyamaran data pribadi, pemeriksaan prompt injection',
+                  vi: 'Input Guard: che thông tin cá nhân, kiểm tra prompt injection',
                 })}
               </li>
               <li>
@@ -198,6 +277,8 @@ export function Ask() {
                   ja: '質問分類: 見通し / 根拠 / シミュレーション / 一般',
                   zh: '问题分类：展望 / 依据 / 模拟 / 一般',
                   tr: 'Soru Sınıflandırma: Görünüm / Kanıt / Simülasyon / Genel',
+                  id: 'Klasifikasi pertanyaan: prospek / dasar analisis / simulasi / umum',
+                  vi: 'Phân loại câu hỏi: triển vọng / căn cứ / mô phỏng / chung',
                 })}
               </li>
               <li>
@@ -207,6 +288,8 @@ export function Ask() {
                   ja: '当日キャッシュされた予測・エージェント結果の照会（再実行の最小化）',
                   zh: '查询当日缓存的预测与智能体结果（最小化重复调用）',
                   tr: 'Günlük önbelleğe alınmış tahmin ve ajan sonuçlarını sorgulama',
+                  id: 'Mengambil hasil prakiraan dan agen yang di-cache hari itu (meminimalkan eksekusi ulang agen)',
+                  vi: 'Truy xuất kết quả dự báo và agent đã lưu cache trong ngày (hạn chế chạy lại agent)',
                 })}
               </li>
               <li>
@@ -216,6 +299,8 @@ export function Ask() {
                   ja: 'LLMが根拠の範囲内で回答を作成',
                   zh: 'LLM在核验依据范围内生成回答',
                   tr: 'LLM kanıt kapsamı içinde yanıtı oluşturur',
+                  id: 'LLM menyusun jawaban dalam batas bukti yang tersedia',
+                  vi: 'LLM soạn câu trả lời trong phạm vi căn cứ',
                 })}
               </li>
               <li>
@@ -225,6 +310,8 @@ export function Ask() {
                   ja: 'Output Validator: 根拠のない数値・投資勧誘表現を遮断、免責事項を挿入',
                   zh: 'Output Validator：拦截无依据数值与投资劝诱表述，自动附加免责声明',
                   tr: 'Output Validator: Kanıtsız rakamları ve yatırım tavsiyesini engeller, yasal uyarı ekler',
+                  id: 'Output Validator: memblokir angka tanpa dasar dan kalimat ajakan investasi, menyisipkan penafian',
+                  vi: 'Output Validator: chặn số liệu không có căn cứ và câu chữ khuyến nghị đầu tư, chèn tuyên bố miễn trừ trách nhiệm',
                 })}
               </li>
             </ol>

@@ -28,7 +28,7 @@ describe('i18n', () => {
 })
 
 describe('countries', () => {
-  it('have unique codes, valid stress inputs and headlines in all 5 languages', () => {
+  it('have unique codes, valid stress inputs and headlines in all languages', () => {
     expect(new Set(countries.map((c) => c.code)).size).toBe(countries.length)
     for (const c of countries) {
       expect(() => countryStress(c.z)).not.toThrow()
@@ -103,13 +103,15 @@ describe('App with settings (SSR)', () => {
     for (const tab of TABS) expect(() => renderToString(<App initialTab={tab.id} initialSettings={{ lang, country: 'JP' }} />)).not.toThrow()
   })
 
-  it.each(['en', 'ja', 'zh', 'tr'] as Lang[])(
+  it.each(['en', 'ja', 'zh', 'tr', 'id', 'vi'] as Lang[])(
     'leaves zero Hangul characters in any tab when lang is %s',
     (lang) => {
       const pairs = [
         { country: 'KR', reference: 'US' },
         { country: 'JP', reference: 'US' },
         { country: 'TR', reference: 'EU' },
+        { country: 'ID', reference: 'US' },
+        { country: 'VN', reference: 'JP' },
         { country: 'US', reference: 'US' },
       ] as const
       for (const pair of pairs) {

@@ -48,6 +48,8 @@ export function NumberField({ label, value, min, max, step, display, onChange }:
           ja: `${label} 直接入力`,
           zh: `${label} 直接输入`,
           tr: `${label} doğrudan giriş`,
+          id: `Input langsung ${label}`,
+          vi: `Nhập trực tiếp ${label}`,
         })}
       />
     </label>
@@ -94,19 +96,23 @@ export function Simulator() {
         ja: '韓国銀行基準金利',
         zh: '韩国银行基准利率',
         tr: 'BOK Politika Faizi',
+        id: 'Suku Bunga Acuan Bank of Korea',
+        vi: 'Lãi suất điều hành của Ngân hàng Trung ương Hàn Quốc',
       })
     : `${labels.cb} ${labels.rateName}`
 
   return (
     <>
       <SectionTitle
-        title={pick(lang, { ko: '대출·자산 시뮬레이션', en: 'Loan & Deposit Simulator', ja: '借入・預金シミュレーション', zh: '贷款与存款模拟', tr: 'Kredi ve Mevduat Simülasyonu' })}
+        title={pick(lang, { ko: '대출·자산 시뮬레이션', en: 'Loan & Deposit Simulator', ja: '借入・預金シミュレーション', zh: '贷款与存款模拟', tr: 'Kredi ve Mevduat Simülasyonu', id: 'Simulasi Pinjaman & Aset', vi: 'Mô phỏng khoản vay và tài sản' })}
         desc={pick(lang, {
           ko: `${rateTitle} 시나리오별로 12개월 이자와 예금 이자 변화를 계산합니다.${isBase ? '' : ` 금액 단위: ${currency}`}`,
           en: `Calculates 12-month loan interest and deposit interest changes across ${rateTitle} scenarios.${isBase ? '' : ` Currency: ${currency}`}`,
           ja: `${rateTitle}シナリオ別に12か月の借入利息と預金利息の変化を計算します。${isBase ? '' : ` 通貨単位: ${currency}`}`,
           zh: `按${rateTitle}情景计算12个月贷款利息与存款利息变化。${isBase ? '' : ` 货币单位：${currency}`}`,
           tr: `${rateTitle} senaryolarına göre 12 aylık kredi faizi ve mevduat getirisi değişimini hesaplar.${isBase ? '' : ` Para birimi: ${currency}`}`,
+          id: `Menghitung perubahan bunga pinjaman dan bunga simpanan selama 12 bulan untuk tiap skenario ${rateTitle}.${isBase ? '' : ` Satuan mata uang: ${currency}`}`,
+          vi: `Tính toán thay đổi lãi vay và lãi tiền gửi trong 12 tháng theo từng kịch bản ${rateTitle}.${isBase ? '' : ` Đơn vị tiền tệ: ${currency}`}`,
         })}
         right={
           <span className="badge ok">
@@ -116,13 +122,15 @@ export function Simulator() {
               ja: '入力値はブラウザ内でのみ計算され保存されません',
               zh: '输入值仅在浏览器本地计算，不会保存',
               tr: 'Girdiler yalnızca tarayıcıda hesaplanır ve kaydedilmez',
+              id: 'Kalkulator aritmetika sederhana (bukan perantara/rekomendasi produk keuangan) · Dihitung lokal di browser',
+              vi: 'Công cụ tính số học đơn giản (không môi giới hay khuyến nghị sản phẩm tài chính) · Tính toán cục bộ trên trình duyệt',
             })}
           </span>
         }
       />
       <div className="grid grid-wide">
         <div className="card">
-          <h3>{pick(lang, { ko: '내 조건', en: 'Your Conditions', ja: '試算条件', zh: '我的条件', tr: 'Koşullarınız' })}</h3>
+          <h3>{pick(lang, { ko: '내 조건', en: 'Your Conditions', ja: '試算条件', zh: '我的条件', tr: 'Koşullarınız', id: 'Kondisi Saya', vi: 'Điều kiện của tôi' })}</h3>
           <div className="stack-col" style={{ gap: 16 }}>
             <NumberField
               label={pick(lang, {
@@ -131,6 +139,8 @@ export function Simulator() {
                 ja: `借入残高 (${currency})`,
                 zh: `贷款余额 (${currency})`,
                 tr: `Kredi Bakiyesi (${currency})`,
+                id: `Saldo Pinjaman (${currency})`,
+                vi: `Dư nợ vay (${currency})`,
               })}
               value={principal}
               min={amountStep}
@@ -146,12 +156,14 @@ export function Simulator() {
                 ja: '残存期間（年）',
                 zh: '剩余期限（年）',
                 tr: 'Kalan Vade (yıl)',
+                id: 'Sisa Jangka Waktu (tahun)',
+                vi: 'Thời hạn còn lại (năm)',
               })}
               value={years}
               min={1}
               max={40}
               step={1}
-              display={pick(lang, { ko: `${years}년`, en: `${years} yrs`, ja: `${years}年`, zh: `${years}年`, tr: `${years} yıl` })}
+              display={pick(lang, { ko: `${years}년`, en: `${years} yrs`, ja: `${years}年`, zh: `${years}年`, tr: `${years} yıl`, id: `${years} tahun`, vi: `${years} năm` })}
               onChange={setYears}
             />
             <NumberField
@@ -161,6 +173,8 @@ export function Simulator() {
                 ja: '現在の変動金利（年 %）',
                 zh: '当前浮动利率（年化 %）',
                 tr: 'Mevcut Değişken Faiz (yıllık %)',
+                id: 'Suku Bunga Mengambang Saat Ini (% per tahun)',
+                vi: 'Lãi suất thả nổi hiện tại (%/năm)',
               })}
               value={variableRate}
               min={0}
@@ -176,6 +190,8 @@ export function Simulator() {
                 ja: '固定金利へ切替時の金利（年 %）',
                 zh: '转为固定利率时的利率（年化 %）',
                 tr: 'Sabit Faize Geçiş Oranı (yıllık %)',
+                id: 'Suku Bunga Jika Beralih ke Bunga Tetap (% per tahun)',
+                vi: 'Lãi suất khi chuyển sang cố định (%/năm)',
               })}
               value={fixedRate}
               min={0}
@@ -191,6 +207,8 @@ export function Simulator() {
                 ja: `預金残高 (${currency})`,
                 zh: `存款余额 (${currency})`,
                 tr: `Mevduat Bakiyesi (${currency})`,
+                id: `Saldo Simpanan (${currency})`,
+                vi: `Số dư tiền gửi (${currency})`,
               })}
               value={deposit}
               min={0}
@@ -204,7 +222,7 @@ export function Simulator() {
 
         <div className="stack-col">
           <div className="card">
-            <h3>{pick(lang, { ko: '12개월 비교 요약', en: '12-Month Comparison Summary', ja: '12か月比較サマリー', zh: '12个月对比摘要', tr: '12 Aylık Karşılaştırma Özeti' })}</h3>
+            <h3>{pick(lang, { ko: '12개월 비교 요약', en: '12-Month Comparison Summary', ja: '12か月比較サマリー', zh: '12个月对比摘要', tr: '12 Aylık Karşılaştırma Özeti', id: 'Ringkasan Perbandingan 12 Bulan', vi: 'Tóm tắt so sánh 12 tháng' })}</h3>
             <div className="grid grid-2">
               <div className="kpi">
                 <span className="label">
@@ -214,6 +232,8 @@ export function Simulator() {
                     ja: '変動金利維持・期待利息',
                     zh: '维持浮动利率 · 预期利息',
                     tr: 'Değişken Faiz · Beklenen Faiz',
+                    id: 'Tetap Bunga Mengambang · Bunga Ekspektasi',
+                    vi: 'Giữ lãi suất thả nổi · Tiền lãi kỳ vọng',
                   })}
                 </span>
                 <span className="value">{money(result.expectedVariableInterest)}</span>
@@ -226,6 +246,8 @@ export function Simulator() {
                     ja: '固定金利切替・利息',
                     zh: '转为固定利率 · 利息',
                     tr: 'Sabit Faize Geçiş · Faiz',
+                    id: 'Beralih ke Bunga Tetap · Bunga',
+                    vi: 'Chuyển sang lãi suất cố định · Tiền lãi',
                   })}
                 </span>
                 <span className="value">{money(result.fixed.totalInterest)}</span>
@@ -238,6 +260,8 @@ export function Simulator() {
                     ja: '変動金利が有利なシナリオ確率',
                     zh: '浮动利率更有利的情景概率',
                     tr: 'Değişken Faizin Avantajlı Olma Olasılığı',
+                    id: 'Probabilitas Skenario Bunga Mengambang Lebih Menguntungkan',
+                    vi: 'Xác suất kịch bản lãi suất thả nổi có lợi hơn',
                   })}
                 </span>
                 <span className="value">{formatPct(result.variableFavoredProb)}</span>
@@ -250,6 +274,8 @@ export function Simulator() {
                     ja: '預金利息の期待変化（税引前）',
                     zh: '存款利息预期变化（税前）',
                     tr: 'Beklenen Mevduat Faizi Değişimi (Vergi Öncesi)',
+                    id: 'Perubahan Ekspektasi Bunga Simpanan (Sebelum Pajak)',
+                    vi: 'Thay đổi kỳ vọng của lãi tiền gửi (trước thuế)',
                   })}
                 </span>
                 <span className="value">{signedMoney(result.expectedDepositChange)}</span>
@@ -283,21 +309,31 @@ export function Simulator() {
                     ? `Beklenen değer bazında değişken faizde kalmak, sabit faize geçmeye kıyasla 12 aylık faizde yaklaşık ${money(-diff)} tasarruf sağlar.`
                     : `Beklenen değer bazında sabit faize geçmek, değişken faizde kalmaya kıyasla 12 aylık faizde yaklaşık ${money(diff)} tasarruf sağlar.`
                 } En olumsuz ${nameOf(worst.id)} senaryosunda 12 aylık değişken faiz ${money(worst.variable.totalInterest)} olur ve 12. ay taksiti ${money(worst.variable.lastPayment)} düzeyine çıkar.`,
+                id: `${
+                  diff < 0
+                    ? `Berdasarkan nilai ekspektasi, tetap memakai bunga mengambang menghasilkan bunga 12 bulan sekitar ${money(-diff)} lebih rendah dibanding beralih ke bunga tetap.`
+                    : `Berdasarkan nilai ekspektasi, beralih ke bunga tetap menghasilkan bunga 12 bulan sekitar ${money(diff)} lebih rendah dibanding tetap memakai bunga mengambang.`
+                } Pada skenario paling merugikan (${nameOf(worst.id)}), bunga mengambang 12 bulan mencapai ${money(worst.variable.totalInterest)} dan angsuran bulanan setelah 12 bulan sebesar ${money(worst.variable.lastPayment)}.`,
+                vi: `${
+                  diff < 0
+                    ? `Tính theo giá trị kỳ vọng, giữ lãi suất thả nổi giúp tiền lãi 12 tháng thấp hơn khoảng ${money(-diff)} so với chuyển sang lãi suất cố định.`
+                    : `Tính theo giá trị kỳ vọng, chuyển sang lãi suất cố định giúp tiền lãi 12 tháng thấp hơn khoảng ${money(diff)} so với giữ lãi suất thả nổi.`
+                } Trong kịch bản bất lợi nhất (${nameOf(worst.id)}), tiền lãi thả nổi 12 tháng là ${money(worst.variable.totalInterest)} và khoản trả hàng tháng sau 12 tháng là ${money(worst.variable.lastPayment)}.`,
               })}
             </p>
           </div>
 
           <div className="card">
-            <h3>{pick(lang, { ko: '시나리오별 결과', en: 'Results by Scenario', ja: 'シナリオ別の結果', zh: '各情景结果', tr: 'Senaryolara Göre Sonuçlar' })}</h3>
+            <h3>{pick(lang, { ko: '시나리오별 결과', en: 'Results by Scenario', ja: 'シナリオ別の結果', zh: '各情景结果', tr: 'Senaryolara Göre Sonuçlar', id: 'Hasil per Skenario', vi: 'Kết quả theo kịch bản' })}</h3>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>{pick(lang, { ko: '시나리오', en: 'Scenario', ja: 'シナリオ', zh: '情景', tr: 'Senaryo' })}</th>
-                    <th className="num">{pick(lang, { ko: '변동 12M 이자', en: 'Variable 12M Interest', ja: '変動 12M利息', zh: '浮动12个月利息', tr: 'Değişken 12A Faiz' })}</th>
-                    <th className="num">{pick(lang, { ko: '차이 (변동−고정)', en: 'Diff (Var − Fixed)', ja: '差（変動−固定）', zh: '差额（浮动−固定）', tr: 'Fark (Değ. − Sabit)' })}</th>
-                    <th className="num">{pick(lang, { ko: '12개월 후 월 상환액', en: 'Month-12 Payment', ja: '12か月後の月返済額', zh: '12个月后月供', tr: '12 Ay Sonra Taksit' })}</th>
-                    <th className="num">{pick(lang, { ko: '예금 이자 변화', en: 'Deposit Interest Δ', ja: '預金利息変化', zh: '存款利息变化', tr: 'Mevduat Faizi Δ' })}</th>
+                    <th>{pick(lang, { ko: '시나리오', en: 'Scenario', ja: 'シナリオ', zh: '情景', tr: 'Senaryo', id: 'Skenario', vi: 'Kịch bản' })}</th>
+                    <th className="num">{pick(lang, { ko: '변동 12M 이자', en: 'Variable 12M Interest', ja: '変動 12M利息', zh: '浮动12个月利息', tr: 'Değişken 12A Faiz', id: 'Bunga Mengambang 12M', vi: 'Lãi thả nổi 12M' })}</th>
+                    <th className="num">{pick(lang, { ko: '차이 (변동−고정)', en: 'Diff (Var − Fixed)', ja: '差（変動−固定）', zh: '差额（浮动−固定）', tr: 'Fark (Değ. − Sabit)', id: 'Selisih (Mengambang − Tetap)', vi: 'Chênh lệch (thả nổi − cố định)' })}</th>
+                    <th className="num">{pick(lang, { ko: '12개월 후 월 상환액', en: 'Month-12 Payment', ja: '12か月後の月返済額', zh: '12个月后月供', tr: '12 Ay Sonra Taksit', id: 'Angsuran Bulanan Setelah 12 Bulan', vi: 'Khoản trả hàng tháng sau 12 tháng' })}</th>
+                    <th className="num">{pick(lang, { ko: '예금 이자 변화', en: 'Deposit Interest Δ', ja: '預金利息変化', zh: '存款利息变化', tr: 'Mevduat Faizi Δ', id: 'Perubahan Bunga Simpanan', vi: 'Thay đổi lãi tiền gửi' })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -323,6 +359,8 @@ export function Simulator() {
                   ja: '元利均等返済とし、変動金利は毎月その月の金利で再計算すると単純化しています。',
                   zh: '假设等额本息还款，且浮动利率按当月情景利率逐月重定价。',
                   tr: 'Eşit anapara-faiz ödemesi varsayılmış ve değişken faizin her ay ilgili ayın oranıyla yeniden hesaplandığı basitleştirilmiştir.',
+                  id: 'Diasumsikan angsuran anuitas, dan secara sederhana bunga mengambang dihitung ulang setiap bulan dengan suku bunga bulan tersebut.',
+                  vi: 'Áp dụng phương thức trả góp gốc và lãi đều, và đơn giản hóa rằng lãi suất thả nổi được tính lại hằng tháng theo lãi suất của tháng đó.',
                 })}
               </li>
               <li>
@@ -332,6 +370,8 @@ export function Simulator() {
                   ja: '政策金利の変動幅が借入・預金金利に1対1で反映されると仮定しています（スプレッド固定）。',
                   zh: '假设政策利率变动1:1传导至贷款与存款利率（加点幅度固定）。',
                   tr: 'Politika faizi değişiminin kredi ve mevduat faizlerine 1:1 yansıdığı varsayılmıştır (sabit marj).',
+                  id: 'Diasumsikan besaran perubahan suku bunga acuan diteruskan 1:1 ke suku bunga pinjaman dan simpanan (spread tetap).',
+                  vi: 'Giả định mức thay đổi của lãi suất điều hành được phản ánh 1:1 vào lãi suất cho vay và tiền gửi (biên độ cộng thêm cố định).',
                 })}
               </li>
               <li>
@@ -341,6 +381,8 @@ export function Simulator() {
                   ja: '繰上返済手数料、税金、優遇金利は反映していません。情報提供用であり商品の勧誘ではありません。',
                   zh: '未计入提前还款违约金、税费与优惠利率。仅供参考，不构成金融产品推荐。',
                   tr: 'Erken kapama komisyonu, vergi ve özel faiz indirimleri dahil değildir. Yalnızca bilgilendirme amaçlıdır.',
+                  id: 'Biaya pelunasan dipercepat, pajak, dan suku bunga preferensial tidak diperhitungkan. Hanya untuk informasi dan bukan ajakan membeli produk.',
+                  vi: 'Chưa tính phí trả nợ trước hạn, thuế và lãi suất ưu đãi. Chỉ nhằm cung cấp thông tin, không khuyến nghị tham gia sản phẩm.',
                 })}
               </li>
             </ul>

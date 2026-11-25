@@ -40,8 +40,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
     return indicator ? `${indicator.name} ${indicator.value}` : ''
   }
   const readings = (pairs: [AgentId, number][]) => pairs.map(([a, i]) => reading(a, i)).filter(Boolean).join(', ')
-  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ' })
-  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok' })
+  const sep = pick(lang, { ko: '·', en: ', ', ja: '・', zh: '、', tr: ', ', id: ', ', vi: ', ' })
+  const noneWord = pick(lang, { ko: '없음', en: 'none', ja: 'なし', zh: '无', tr: 'yok', id: 'tidak ada', vi: 'không có' })
   const agentNames = (direction: 'HAWKISH' | 'DOVISH') =>
     ds.agents.filter((a) => a.direction === direction).map((a) => a.name).join(sep) || noneWord
 
@@ -52,6 +52,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       ja: `デモ版は事前準備された根拠データに基づき、次のトピックのみ回答します: ${L.countryKo}${L.rateName}見通し、借入利息比較、原油・為替、ニュース相互検証、${L.refKo} ${L.refCbShort}。正式版では質問を分類した上で当日のエージェント分析結果に基づき回答します。`,
       zh: `演示版基于预设核验数据仅回答以下主题：${L.countryKo}${L.rateName}展望、贷款利息对比、油价与汇率、新闻交叉验证、${L.refKo}${L.refCbShort}。正式版在对问题分类后基于当日智能体分析结果作答。`,
       tr: `Demo sürümü önceden doğrulanmış verilerle yalnızca şu konulara yanıt verir: ${L.countryKo} ${L.rateName} görünümü, kredi faizi karşılaştırması, petrol ve kur, haber çapraz doğrulaması ve ${L.refKo} ${L.refCbShort}.`,
+      id: `Versi demo hanya menjawab topik berikut dengan data pendukung yang telah disiapkan: proyeksi ${L.rateName} ${L.countryKo}, perbandingan bunga pinjaman, harga minyak & nilai tukar, verifikasi silang berita, dan ${L.refKo} ${L.refCbShort}. Pada versi resmi, pertanyaan diklasifikasikan lalu dijawab berdasarkan hasil analisis agen pada hari tersebut.`,
+      vi: `Bản demo chỉ trả lời các chủ đề sau dựa trên dữ liệu căn cứ đã chuẩn bị sẵn: triển vọng ${L.rateName} của ${L.countryKo}, so sánh lãi vay, giá dầu và tỷ giá, kiểm chứng chéo tin tức, và ${L.refKo} ${L.refCbShort}. Ở bản chính thức, câu hỏi được phân loại rồi trả lời dựa trên kết quả phân tích của các agent trong ngày.`,
     }),
     refs: [],
   })
@@ -63,6 +65,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       ja: '特定の銘柄や金融商品の売買判断は提供していません。Macro Intelligence はマクロ経済見通しと根拠、借入利息などの試算情報を提供します。金利見通しやシナリオ別の利息変化をお尋ねください。',
       zh: '我们不提供特定股票或金融产品的买卖建议。Macro Intelligence 仅提供宏观经济展望与依据、以及贷款利息等成本测算信息。欢迎询问利率展望或不同情景下的利息变化。',
       tr: 'Belirli hisse senetleri veya finansal ürünler için alım-satım tavsiyesi sunmuyoruz. Macro Intelligence makroekonomik görünüm, kanıtlar ve kredi faizi hesaplamaları sağlar. Faiz görünümünü veya senaryo bazlı faiz maliyetlerini sorabilirsiniz.',
+      id: 'Kami tidak memberikan penilaian beli atau jual atas saham maupun produk keuangan tertentu. Macro Intelligence menyediakan proyeksi makroekonomi beserta dasarnya serta perhitungan biaya seperti bunga pinjaman sebagai informasi. Silakan tanyakan proyeksi suku bunga atau perubahan bunga per skenario.',
+      vi: 'Chúng tôi không đưa ra nhận định mua bán đối với cổ phiếu hay sản phẩm tài chính cụ thể. Macro Intelligence cung cấp triển vọng kinh tế vĩ mô kèm căn cứ và các phép tính chi phí như lãi vay dưới dạng thông tin. Hãy hỏi về triển vọng lãi suất hoặc thay đổi tiền lãi theo từng kịch bản.',
     }),
     refs: [
       pick(lang, {
@@ -71,6 +75,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: 'Output Validator・投資勧誘遮断',
         zh: 'Output Validator · 投资劝诱拦截',
         tr: 'Output Validator · Yatırım Tavsiyesi Engellendi',
+        id: 'Output Validator · Ajakan investasi diblokir',
+        vi: 'Output Validator · Chặn khuyến nghị đầu tư',
       }),
     ],
   })
@@ -85,6 +91,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
           ja: '米連邦準備制度（FF金利）',
           zh: '美国联邦基金利率',
           tr: 'ABD Federal Fonlama Faizi',
+          id: 'Suku Bunga Federal Funds AS',
+          vi: 'Lãi suất quỹ liên bang Mỹ',
         })
       : t.name
     return {
@@ -94,6 +102,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: `${name}（${t.current}）は今後3か月で利上げ ${p.up}%、据置 ${p.hold}%、利下げ ${p.down}%と見ています（信頼度 ${formatPct(t.confidence)}）。${t.headline}\n\n根拠指標: ${readings([['global', 1], ['centralbank', 2]])}`,
         zh: `预计未来3个月${name}（${t.current}）加息概率为 ${p.up}%、维持 ${p.hold}%、降息 ${p.down}%（置信度 ${formatPct(t.confidence)}）。${t.headline}\n\n依据指标：${readings([['global', 1], ['centralbank', 2]])}`,
         tr: `${name} (${t.current}) için 3 aylık olasılıklar: Artış %${p.up}, Sabit %${p.hold}, İndirim %${p.down} (güven düzeyi ${formatPct(t.confidence)}). ${t.headline}\n\nDayanak göstergeler: ${readings([['global', 1], ['centralbank', 2]])}`,
+        id: `${name} (${t.current}) dalam 3 bulan ke depan diperkirakan: naik ${p.up}%, tahan ${p.hold}%, turun ${p.down}% (tingkat keyakinan ${formatPct(t.confidence)}). ${t.headline}\n\nIndikator pendukung: ${readings([['global', 1], ['centralbank', 2]])}`,
+        vi: `Trong 3 tháng tới, ${name} (${t.current}) được dự báo: tăng ${p.up}%, giữ nguyên ${p.hold}%, giảm ${p.down}% (độ tin cậy ${formatPct(t.confidence)}). ${t.headline}\n\nChỉ số căn cứ: ${readings([['global', 1], ['centralbank', 2]])}`,
       }),
       refs: pick(lang, {
         ko: [`${L.refCbShort} 3M 전망`, '대외·지정학 에이전트', '중앙은행 에이전트'],
@@ -101,6 +111,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: [`${L.refCbShort} 3M見通し`, '対外・地政学エージェント', '中央銀行エージェント'],
         zh: [`${L.refCbShort} 3个月展望`, '外部与地缘政治智能体', '中央银行智能体'],
         tr: [`${L.refCbShort} 3A Görünümü`, 'Dış ve Jeopolitik Ajanı', 'Merkez Bankası Ajanı'],
+        id: [`Proyeksi 3M ${L.refCbShort}`, 'Agen Eksternal & Geopolitik', 'Agen Bank Sentral'],
+        vi: [`Triển vọng 3M ${L.refCbShort}`, 'Agent Đối ngoại & Địa chính trị', 'Agent Ngân hàng Trung ương'],
       }),
     }
   }
@@ -174,6 +186,28 @@ function makeAnswers(ds: Dataset, lang: Lang) {
           '',
           'Kendi koşullarınızı "Kredi simülasyonu" sekmesinde deneyebilirsiniz. Hesaplamalar yalnızca bilgilendirme amaçlıdır.',
         ].join('\n'),
+        id: [
+          `Bunga 12 bulan dihitung dengan kondisi contoh (pinjaman ${amount}, ${l.years} tahun, mengambang ${l.variableRatePct.toFixed(2)}% vs tetap ${l.fixedRatePct.toFixed(2)}%).`,
+          '',
+          `· Nilai ekspektasi bunga mengambang: ${m(c.expectedVariableInterest)}`,
+          `· Bunga tetap: ${m(c.fixed.totalInterest)}`,
+          `· Berdasarkan nilai ekspektasi, ${diff < 0 ? `bunga mengambang lebih rendah sekitar ${m(-diff)}` : `bunga tetap lebih rendah sekitar ${m(diff)}`}.`,
+          `· Probabilitas skenario bunga mengambang lebih menguntungkan: ${formatPct(c.variableFavoredProb)}`,
+          `· Bunga mengambang pada skenario paling merugikan (${worstName}): ${m(worst.variable.totalInterest)}`,
+          '',
+          'Anda dapat mengubah kondisi sendiri pada tab "Simulasi Pinjaman & Aset". Perhitungan ini hanya untuk informasi dan bukan ajakan membeli produk.',
+        ].join('\n'),
+        vi: [
+          `Tiền lãi 12 tháng được tính theo điều kiện ví dụ (khoản vay ${amount}, ${l.years} năm, thả nổi ${l.variableRatePct.toFixed(2)}% so với cố định ${l.fixedRatePct.toFixed(2)}%).`,
+          '',
+          `· Giá trị kỳ vọng của lãi thả nổi: ${m(c.expectedVariableInterest)}`,
+          `· Lãi suất cố định: ${m(c.fixed.totalInterest)}`,
+          `· Tính theo giá trị kỳ vọng, ${diff < 0 ? `lãi thả nổi thấp hơn khoảng ${m(-diff)}` : `lãi cố định thấp hơn khoảng ${m(diff)}`}.`,
+          `· Xác suất kịch bản lãi suất thả nổi có lợi hơn: ${formatPct(c.variableFavoredProb)}`,
+          `· Tiền lãi thả nổi trong kịch bản bất lợi nhất (${worstName}): ${m(worst.variable.totalInterest)}`,
+          '',
+          'Bạn có thể thay đổi điều kiện của riêng mình trong tab "Mô phỏng khoản vay và tài sản". Phép tính chỉ nhằm cung cấp thông tin, không khuyến nghị tham gia sản phẩm.',
+        ].join('\n'),
       }),
       refs: pick(lang, {
         ko: [`시나리오 확률 (${L.cbShort} 3M)`, '대출 시뮬레이터 · 결정론적 계산'],
@@ -181,6 +215,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: [`シナリオ確率 (${L.cbShort} 3M)`, 'ローンシミュレーター・決定論的計算'],
         zh: [`情景概率 (${L.cbShort} 3M)`, '贷款模拟器 · 确定性计算'],
         tr: [`Senaryo Olasılıkları (${L.cbShort} 3A)`, 'Kredi Simülatörü · Deterministik Hesaplama'],
+        id: [`Probabilitas Skenario (${L.cbShort} 3M)`, 'Simulator Pinjaman · Perhitungan Deterministik'],
+        vi: [`Xác suất kịch bản (${L.cbShort} 3M)`, 'Mô phỏng khoản vay · Tính toán tất định'],
       }),
     }
   }
@@ -197,6 +233,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: `2つの波及経路で見ています。\n\n${chainBlock}\n\n今後3か月の${t.name}は${t.labels.up} ${p.up}%、${t.labels.hold} ${p.hold}%、${t.labels.down} ${p.down}%と見ています。${t.headline}`,
         zh: `主要通过两条传导路径分析：\n\n${chainBlock}\n\n预计未来3个月${t.name}${t.labels.up}概率为 ${p.up}%、${t.labels.hold} ${p.hold}%、${t.labels.down} ${p.down}%。${t.headline}`,
         tr: `İki ana aktarım kanalı üzerinden izlenmektedir:\n\n${chainBlock}\n\nÖnümüzdeki 3 ayda ${t.name} için ${t.labels.up} %${p.up}, ${t.labels.hold} %${p.hold}, ${t.labels.down} %${p.down} olarak öngörülmektedir. ${t.headline}`,
+        id: `Kami melihatnya melalui dua jalur.\n\n${chainBlock}\n\nDalam 3 bulan ke depan, ${t.name} diperkirakan: ${t.labels.up} ${p.up}%, ${t.labels.hold} ${p.hold}%, ${t.labels.down} ${p.down}%. ${t.headline}`,
+        vi: `Chúng tôi xem xét qua hai kênh truyền dẫn.\n\n${chainBlock}\n\nTrong 3 tháng tới, ${t.name} được dự báo: ${t.labels.up} ${p.up}%, ${t.labels.hold} ${p.hold}%, ${t.labels.down} ${p.down}%. ${t.headline}`,
       }),
       refs: pick(lang, {
         ko: ['전파 경로', `${t.name} 3M 전망`, '대외·지정학 에이전트'],
@@ -204,6 +242,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: ['波及経路', `${t.name} 3M見通し`, '対外・地政学エージェント'],
         zh: ['传导路径', `${t.name} 3个月展望`, '外部与地缘政治智能体'],
         tr: ['Aktarım Kanalları', `${t.name} 3A Görünümü`, 'Dış ve Jeopolitik Ajanı'],
+        id: ['Jalur Transmisi', `Proyeksi 3M ${t.name}`, 'Agen Eksternal & Geopolitik'],
+        vi: ['Kênh truyền dẫn', `Triển vọng 3M ${t.name}`, 'Agent Đối ngoại & Địa chính trị'],
       }),
     }
   }
@@ -218,6 +258,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: `${c.narrative}に関する記事が7日間で${c.articles}件出ましたが、実際の指標と照合しました。\n\n${ev}\n\n相互検証の結果に従い、このニュースの重みを${c.weightBefore.toFixed(2)}から${c.weightAfter.toFixed(2)}に調整しました。ニュースは統計数値を代替せず、イベントとしてのみ反映します。`,
         zh: `尽管7天内出现了${c.articles}篇关于${c.narrative}的报道，我们仍将其与实际指标进行了比对：\n\n${ev}\n\n根据交叉验证结果，该新闻叙事的权重已从 ${c.weightBefore.toFixed(2)} 调整为 ${c.weightAfter.toFixed(2)}。新闻不能替代统计数字，仅作为事件因子纳入。`,
         tr: `7 günde ${c.narrative} hakkında ${c.articles} haber çıkmış olsa da gerçekleşen göstergelerle karşılaştırıldı:\n\n${ev}\n\nÇapraz doğrulama sonucunda bu haberin ağırlığı ${c.weightBefore.toFixed(2)} düzeyinden ${c.weightAfter.toFixed(2)} düzeyine çekildi. Haberler resmi verilerin yerine geçmez.`,
+        id: `Dalam 7 hari terbit ${c.articles} artikel terkait ${c.narrative}, tetapi kami membandingkannya dengan indikator aktual.\n\n${ev}\n\nBerdasarkan hasil verifikasi silang, bobot berita ini disesuaikan dari ${c.weightBefore.toFixed(2)} menjadi ${c.weightAfter.toFixed(2)}. Berita tidak menggantikan angka dan hanya dicerminkan sebagai peristiwa.`,
+        vi: `Trong 7 ngày đã có ${c.articles} bài viết liên quan đến ${c.narrative}, nhưng chúng tôi đã đối chiếu với các chỉ số thực tế.\n\n${ev}\n\nTheo kết quả kiểm chứng chéo, trọng số của tin tức này được điều chỉnh từ ${c.weightBefore.toFixed(2)} thành ${c.weightAfter.toFixed(2)}. Tin tức không thay thế số liệu mà chỉ được phản ánh như một sự kiện.`,
       }),
       refs: pick(lang, {
         ko: ['뉴스-지표 교차검증', '성장 에이전트', '고용 에이전트'],
@@ -225,6 +267,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: ['ニュース・指標相互検証', '成長エージェント', '雇用エージェント'],
         zh: ['新闻—指标交叉验证', '增长智能体', '就业智能体'],
         tr: ['Haber–Gösterge Çapraz Doğrulaması', 'Büyüme Ajanı', 'İstihdam Ajanı'],
+        id: ['Verifikasi Silang Berita–Indikator', 'Agen Pertumbuhan', 'Agen Ketenagakerjaan'],
+        vi: ['Kiểm chứng chéo tin tức–chỉ số', 'Agent Tăng trưởng', 'Agent Việc làm'],
       }),
     }
   }
@@ -239,6 +283,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
           ja: '韓国銀行基準金利',
           zh: '韩国银行基准利率',
           tr: 'Kore Merkez Bankası Politika Faizi',
+          id: 'Suku Bunga Acuan Bank of Korea',
+          vi: 'Lãi suất điều hành của Ngân hàng Trung ương Hàn Quốc',
         })
       : t.name
     const concl =
@@ -249,6 +295,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
             ja: '双方の要因が拮抗しており、据え置きの可能性が最も高いと見ています。',
             zh: '双向力量相互制衡，维持利率不变的可能性最高。',
             tr: 'İki yönlü güçler dengelendiğinden faizin sabit kalma olasılığı en yüksektir.',
+            id: 'Kedua kekuatan saling berimbang sehingga kemungkinan suku bunga ditahan paling tinggi.',
+            vi: 'Hai lực đối trọng nhau nên khả năng giữ nguyên lãi suất là cao nhất.',
           })
         : p.down > p.up
           ? pick(lang, {
@@ -257,6 +305,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
               ja: '緩和方向の圧力が優勢です。',
               zh: '宽松方向的力量占优。',
               tr: 'Gevşeme yönündeki güçler daha ağır basmaktadır.',
+              id: 'Kekuatan ke arah pelonggaran lebih besar.',
+              vi: 'Lực theo hướng nới lỏng đang mạnh hơn.',
             })
           : pick(lang, {
               ko: '긴축 쪽 힘이 더 큽니다.',
@@ -264,6 +314,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
               ja: '引締め方向の圧力が優勢です。',
               zh: '紧缩方向的力量占优。',
               tr: 'Sıkılaşma yönündeki güçler daha ağır basmaktadır.',
+              id: 'Kekuatan ke arah pengetatan lebih besar.',
+              vi: 'Lực theo hướng thắt chặt đang mạnh hơn.',
             })
     return {
       text: pick(lang, {
@@ -307,6 +359,22 @@ function makeAnswers(ds: Dataset, lang: Lang) {
           '',
           concl,
         ].join('\n'),
+        id: [
+          `Dalam 3 bulan ke depan, ${name} (${t.current}) diperkirakan: tahan ${p.hold}%, turun ${p.down}%, naik ${p.up}% (tingkat keyakinan ${formatPct(t.confidence)}).`,
+          '',
+          `· Sisi penurunan: ${agentNames('DOVISH')} menilai kondisi mengarah ke pelonggaran. ${readings([['inflation', 0], ['growth', 1]])}.`,
+          `· Sisi kenaikan: ${agentNames('HAWKISH')} menilai kondisi mengarah ke pengetatan. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
+          '',
+          concl,
+        ].join('\n'),
+        vi: [
+          `Trong 3 tháng tới, ${name} (${t.current}) được dự báo: giữ nguyên ${p.hold}%, giảm ${p.down}%, tăng ${p.up}% (độ tin cậy ${formatPct(t.confidence)}).`,
+          '',
+          `· Phía giảm: ${agentNames('DOVISH')} đánh giá theo hướng nới lỏng. ${readings([['inflation', 0], ['growth', 1]])}.`,
+          `· Phía tăng: ${agentNames('HAWKISH')} đánh giá theo hướng thắt chặt. ${readings([['financial', 0], ['financial', 1], ['global', 0]])}.`,
+          '',
+          concl,
+        ].join('\n'),
       }),
       refs: pick(lang, {
         ko: [`${L.cbShort} 3M 전망`, '6대 에이전트 판단', '시나리오 확률'],
@@ -314,6 +382,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         ja: [`${L.cbShort} 3M見通し`, '6大エージェント判断', 'シナリオ確率'],
         zh: [`${L.cbShort} 3个月展望`, '6大智能体判断', '情景概率'],
         tr: [`${L.cbShort} 3A Görünümü`, '6 Uzman Ajan Değerlendirmesi', 'Senaryo Olasılıkları'],
+        id: [`Proyeksi 3M ${L.cbShort}`, 'Penilaian 6 Agen', 'Probabilitas Skenario'],
+        vi: [`Triển vọng 3M ${L.cbShort}`, 'Đánh giá của 6 agent', 'Xác suất kịch bản'],
       }),
     }
   }
@@ -328,14 +398,18 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         '銘柄', '買うべき', '売るべき', 'おすすめ',
         '买哪只', '推荐', '买入', '卖出',
         'hangihisse', 'almalıyım', 'satmalıyım',
+        'sahamapa', 'sahammana', 'rekomendasi', 'belisaham', 'jualsaham',
+        'cổphiếunào', 'nênmua', 'nênbán', 'khuyếnnghị',
       ],
       answer: invest,
     },
     {
       keywords: [
         '연준', 'fed', 'fomc', '미국', '파월', 'usfed', 'powell', '米frb', '美联储', 'abdfed',
+        'amerikaserikat', 'liênbang',
         lower(L.refKo), lower(L.refCbShort), lower(L.refCb),
-      ].filter((k) => k !== lower(L.countryKo)),
+        // 'AS'(id)처럼 1~2글자 라틴 약칭은 거의 모든 질문에 부분 일치하므로 키워드에서 제외한다.
+      ].filter((k) => k !== lower(L.countryKo) && !/^[a-z]{1,2}$/.test(k)),
       answer: ref,
     },
     {
@@ -345,6 +419,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         'ローン', '固定', '変動', '住宅ローン',
         '贷款', '固定利率', '浮动利率', '房贷',
         'kredi', 'sabit', 'değişken', 'taksit',
+        'pinjaman', 'kpr', 'cicilan', 'angsuran', 'bungatetap', 'bungamengambang',
+        'khoảnvay', 'vayvốn', 'trảgóp', 'thếchấp', 'lãisuấtcốđịnh', 'lãisuấtthảnổi',
       ],
       answer: loan,
     },
@@ -355,6 +431,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         '原油', '為替', 'ドル',
         '油价', '汇率', '美元',
         'petrol', 'döviz', 'kur',
+        'minyak', 'nilaitukar', 'dolar',
+        'giádầu', 'tỷgiá', 'tỉgiá', 'đôla',
         lower(ds.currency),
       ],
       answer: fx,
@@ -366,6 +444,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         'ニュース', '景気後退',
         '新闻', '经济衰退', '衰退',
         'haber', 'resesyon',
+        'berita', 'resesi',
+        'tintức', 'suythoái',
       ],
       answer: news,
     },
@@ -376,8 +456,11 @@ function makeAnswers(ds: Dataset, lang: Lang) {
         '金利', '基準金利', '政策金利', '利上げ', '利下げ',
         '利率', '基准利率', '政策利率', '加息', '降息',
         'faiz', 'politikafaizi',
+        'sukubunga', 'bungaacuan',
+        'lãisuất',
         lower(L.cb), lower(L.cbShort), lower(L.rateName),
-      ],
+        // 'bi'(인도네시아 중앙은행 약칭)처럼 1~2글자 약칭은 다른 단어의 일부와 겹치므로 키워드에서 뺀다
+      ].filter((k) => !/^[a-z]{1,2}$/.test(k)),
       answer: rate,
     },
   ]

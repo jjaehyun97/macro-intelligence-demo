@@ -230,8 +230,17 @@ describe('pressureToProbabilities', () => {
     }
   })
 
-  it('rejects non-positive anchor probabilities', () => {
-    expect(() => pressureToProbabilities(0, { p0: 0, probs: { up: 0, hold: 60, down: 40 } })).toThrow(RangeError)
+  it('rejects negative or all-zero anchor probabilities', () => {
+    expect(() => pressureToProbabilities(0, { p0: 0, probs: { up: -1, hold: 60, down: 41 } })).toThrow(RangeError)
+    expect(() => pressureToProbabilities(0, { p0: 0, probs: { up: 0, hold: 0, down: 0 } })).toThrow(RangeError)
+  })
+
+  it('accepts a 0% anchor from a rounded real forecast and keeps it near zero', () => {
+    const r = pressureToProbabilities(0, { p0: 0, probs: { up: 42, hold: 58, down: 0 } })
+    expect(r.up + r.hold + r.down).toBeCloseTo(1, 12)
+    expect(r.down).toBeGreaterThan(0)
+    expect(r.down).toBeLessThan(0.002)
+    expect(r.up).toBeCloseTo(0.42, 2)
   })
 })
 
