@@ -99,6 +99,7 @@ test('질의응답: 질문에 답하고 투자 권유는 거절한다', async ({
 
 test('실데이터를 못 불러오면 예시 데이터로 동작하고 그 사실을 알린다', async ({ page }) => {
   await page.route('**/data/dashboard-KR.json', (route) => route.fulfill({ status: 500, body: 'error' }))
+  await page.route('**/v1/dashboard/**', (route) => route.fulfill({ status: 500, body: 'error' }))  // API 서버가 연결된 배포에서도
   await page.goto('/')
   await expect(page.locator('.load-note')).toContainText('예시 데이터를 표시합니다')
   await expect(page.locator('.src-strip.mock')).toBeVisible()
@@ -114,6 +115,7 @@ test('면책 고지가 항상 보인다', async ({ page }) => {
 })
 
 test('지금 새로 조회 버튼이 조회 시각을 갱신하고, 최근 결정·다음 회의·뉴스 근거가 보인다', async ({ page }) => {
+  test.setTimeout(300_000)
   const errors = watchErrors(page)
   // 대시보드 맨 위: 다음 회의 확률과 최근 결정
   await expect(page.getByTestId('next-meeting')).toBeVisible()
@@ -127,7 +129,8 @@ test('지금 새로 조회 버튼이 조회 시각을 갱신하고, 최근 결�
   const before = await note.innerText()
   await page.waitForTimeout(1100)
   await page.getByTestId('refresh').click()
-  await expect(note).toContainText(/스냅샷을 다시 읽었습니다|다시 실행했습니다|최근 실행 결과/)
+  // 서버가 연결돼 있으면 수집·예측을 다시 돌리므로 수십 초~수 분 걸릴 수 있다
+  await expect(note).toContainText(/스냅샷을 다시 읽었습니다|다시 실행했습니다|최근 실행 결과/, { timeout: 240_000 })
   expect(await note.innerText()).not.toBe(before)
 
   // 뉴스 근거 탭: 날짜별 목록, 링크는 새 창
