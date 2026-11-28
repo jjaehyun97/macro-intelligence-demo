@@ -79,7 +79,7 @@ describe('parseExtras: policies', () => {
 
 describe('RealPolicies on the policy tab', () => {
   it('lists real announcements by area with safe external links', () => {
-    const html = advisoryHtml({ ...raw, policies: POLICIES })
+    const html = advisoryHtml({ ...raw, policies: POLICIES, real: null }) // 진단이 없을 때: 아래는 예시라고 밝힌다
     expect(html).toContain('data-testid="real-policies"')
     expect(html.match(/data-testid="policy-area"/g)).toHaveLength(2)
     expect(html).toMatch(/<a href="https:\/\/www\.moef\.go\.kr\/a" target="_blank" rel="noopener noreferrer">시장상황점검회의 개최<\/a>/)

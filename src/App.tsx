@@ -137,6 +137,7 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
     }
   }
   const liveOn = live !== null && settings.country === 'KR'
+  const real = liveOn ? live.extras.real : null
   const asOf = liveOn ? live.asOf : AS_OF
 
   const updateSettings = (next: Partial<Settings>) => {
@@ -201,13 +202,13 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
               </strong>{' '}
               ·{' '}
               {pick(settings.lang, {
-                ko: `한국은행 금리 전망·근거·시나리오 확률·신뢰도 검증은 실제 데이터(${live.asOf.vintage} 기준)입니다. 그 밖의 탭과 다른 국가는 예시(Mock) 데이터이며, 투자 권유가 아닙니다.`,
-                en: `Bank of Korea rate forecast, evidence, scenario probabilities and track record use real data (as of ${live.asOf.vintage}). Other tabs and countries are sample (mock) data. Not investment advice.`,
-                ja: `韓国銀行の金利見通し・根拠・シナリオ確率・信頼性検証は実データ(${live.asOf.vintage}基準)です。その他のタブと他国はサンプル(Mock)データであり、投資勧誘ではありません。`,
-                zh: `韩国银行利率预测、依据、情景概率与可信度验证为真实数据(截至 ${live.asOf.vintage})。其他标签页和国家为示例(Mock)数据，并非投资建议。`,
-                tr: `Kore Merkez Bankası faiz tahmini, gerekçeler, senaryo olasılıkları ve performans gerçek veridir (${live.asOf.vintage}). Diğer sekmeler ve ülkeler örnek (mock) veridir; yatırım tavsiyesi değildir.`,
-                id: `Prakiraan suku bunga Bank of Korea, dasar analisis, probabilitas skenario, dan verifikasi keandalan menggunakan data riil (per ${live.asOf.vintage}). Tab lain dan negara lain memakai data contoh (mock) dan bukan merupakan ajakan berinvestasi.`,
-                vi: `Dự báo lãi suất của Ngân hàng Trung ương Hàn Quốc, căn cứ, xác suất kịch bản và kiểm chứng độ tin cậy là dữ liệu thực (tính đến ${live.asOf.vintage}). Các tab khác và các quốc gia khác là dữ liệu ví dụ (mock), không phải khuyến nghị đầu tư.`,
+                ko: `한국 화면은 실제 수집 데이터(${live.asOf.vintage} 기준)를 씁니다. 탭 이름 옆 점이 초록이면 실데이터, 주황이면 일부만 실데이터, 회색이면 예시입니다. 다른 국가는 예시(Mock) 데이터이며, 투자 권유가 아닙니다.`,
+                en: `Korea screens use collected real data (as of ${live.asOf.vintage}). The dot next to each tab is green for live data, orange for partly live and grey for sample. Other countries are sample (mock) data. Not investment advice.`,
+                ja: `韓国の画面は実際の収集データ(${live.asOf.vintage}基準)を使います。タブ名の横の点が緑なら実データ、オレンジなら一部実データ、灰色ならサンプルです。他国はサンプル(Mock)データであり、投資勧誘ではありません。`,
+                zh: `韩国页面使用实际采集的数据(截至 ${live.asOf.vintage})。标签名旁的圆点为绿色表示真实数据，橙色表示部分真实，灰色表示示例。其他国家为示例(Mock)数据，并非投资建议。`,
+                tr: `Kore ekranları toplanan gerçek veriyi kullanır (${live.asOf.vintage}). Sekme adının yanındaki nokta yeşilse gerçek veri, turuncuysa kısmen gerçek, griyse örnektir. Diğer ülkeler örnek (mock) veridir; yatırım tavsiyesi değildir.`,
+                id: `Layar Korea memakai data riil yang dikumpulkan (per ${live.asOf.vintage}). Titik di samping nama tab berwarna hijau untuk data riil, oranye untuk sebagian riil, dan abu-abu untuk contoh. Negara lain memakai data contoh (mock) dan bukan merupakan ajakan berinvestasi.`,
+                vi: `Màn hình Hàn Quốc dùng dữ liệu thực đã thu thập (tính đến ${live.asOf.vintage}). Chấm cạnh tên tab màu xanh là dữ liệu thực, màu cam là một phần thực, màu xám là ví dụ. Các quốc gia khác là dữ liệu ví dụ (mock), không phải khuyến nghị đầu tư.`,
               })}
             </>
           ) : (
@@ -260,12 +261,12 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
                   }}
                 >
                   {t(tabKey(tb.id))}
-                  {tabSource(tb.id, liveOn) && (
+                  {tabSource(tb.id, liveOn, real) && (
                     <span
-                      className={`src-dot ${tabSource(tb.id, liveOn)}`}
-                      data-source={tabSource(tb.id, liveOn)}
-                      title={sourceLabel(tabSource(tb.id, liveOn)!, settings.lang)}
-                      aria-label={sourceLabel(tabSource(tb.id, liveOn)!, settings.lang)}
+                      className={`src-dot ${tabSource(tb.id, liveOn, real)}`}
+                      data-source={tabSource(tb.id, liveOn, real)}
+                      title={sourceLabel(tabSource(tb.id, liveOn, real)!, settings.lang)}
+                      aria-label={sourceLabel(tabSource(tb.id, liveOn, real)!, settings.lang)}
                     />
                   )}
                 </button>
@@ -280,12 +281,12 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
 
       <main key={`${settings.country}-${settings.reference}-${settings.lang}`} className="main" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         <CountryStrip />
-        {tabSource(tab, liveOn) && (
-          <div className={`src-strip ${tabSource(tab, liveOn)}`} role="note">
-            <span className="src-badge">{sourceLabel(tabSource(tab, liveOn)!, settings.lang)}</span>
+        {tabSource(tab, liveOn, real) && (
+          <div className={`src-strip ${tabSource(tab, liveOn, real)}`} role="note">
+            <span className="src-badge">{sourceLabel(tabSource(tab, liveOn, real)!, settings.lang)}</span>
             <span>
-              {sourceNote(tab, tabSource(tab, liveOn)!, settings.lang)}
-              {liveOn && tabSource(tab, liveOn) !== 'mock' ? ` (${live.asOf.vintage})` : ''}
+              {sourceNote(tab, tabSource(tab, liveOn, real)!, settings.lang)}
+              {liveOn && tabSource(tab, liveOn, real) !== 'mock' ? ` (${live.asOf.vintage})` : ''}
             </span>
           </div>
         )}

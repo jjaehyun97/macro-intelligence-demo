@@ -56,7 +56,9 @@ describe('rendered badges', () => {
     setLive(parseLive(snapshot))
     expect(renderToString(<App initialTab="agents" />)).toContain('src-strip live')
     expect(renderToString(<App initialTab="dashboard" />)).toContain('src-strip mixed')
-    const markets = renderToString(<App initialTab="markets" />)
+    expect(renderToString(<App initialTab="markets" />)).toContain('src-strip live') // 실제 시세 묶음이 스냅샷에 있다
+    setLive(parseLive({ ...(snapshot as Record<string, unknown>), real: null }))
+    const markets = renderToString(<App initialTab="markets" />) // 묶음이 없으면 예시로 남는다
     expect(markets).toContain('src-strip mock')
     expect(markets).toContain('이 탭의 수치와 서술은 화면 시안용 예시입니다')
     expect(renderToString(<App initialTab="architecture" />)).not.toContain('src-strip')

@@ -58,8 +58,8 @@ test('대시보드 → 근거 → 시뮬레이션 흐름이 오류 없이 이어
 test('모든 탭이 렌더링되고 실데이터·예시 표시가 구분된다', async ({ page }) => {
   const errors = watchErrors(page)
   const expected: Record<string, string | null> = {
-    dashboard: 'mixed', global: 'mock', agents: 'live', scenarios: 'mixed', markets: 'mock', advisory: 'mixed',
-    occupations: 'mixed', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', news: 'live', architecture: null,
+    dashboard: 'mixed', global: 'live', agents: 'live', scenarios: 'mixed', markets: 'live', advisory: 'live',
+    occupations: 'mixed', household: 'live', simulator: 'mixed', ask: 'mixed', backtest: 'live', news: 'live', architecture: null,
   }
   for (const id of TAB_IDS) {
     await openTab(page, id)
@@ -68,9 +68,51 @@ test('모든 탭이 렌더링되고 실데이터·예시 표시가 구분된다'
     if (expected[id] === null) await expect(strip).toHaveCount(0)
     else await expect(strip).toHaveClass(new RegExp(`\\b${expected[id]}\\b`))
   }
-  // 예시 탭은 예시라고 적혀 있다
+  // 일부만 실데이터인 탭은 무엇이 가정인지 적혀 있다
+  await openTab(page, 'occupations')
+  await expect(page.locator('.src-strip')).toContainText('민감도 점수')
+  expect(errors).toEqual([])
+})
+
+test('전세계·자산시장·가계·정책 탭이 예시 대신 실제 통계와 검증된 진단을 보여 준다', async ({ page }) => {
+  const errors = watchErrors(page)
+  const shots = process.env.E2E_SHOTS
+  const shot = async (name: string) => {
+    if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
+  }
+
+  await openTab(page, 'global')
+  await expect(page.getByTestId('real-global')).toBeVisible()
+  // 위쪽 국가 요약도 실제 값이다(최근 결정의 금리와 같다)
+  await expect(page.getByTestId('real-country-strip')).toContainText('3.25%')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true) // 가로로 넘치지 않는다
+  expect(await page.getByTestId('world-row').count()).toBeGreaterThanOrEqual(5)
+  await expect(page.locator('#tab-panel')).not.toContainText('전세계 경제 전망 리포트')
+  await shot('global')
+
   await openTab(page, 'markets')
-  await expect(page.locator('.src-strip')).toContainText('예시 데이터')
+  await expect(page.getByTestId('real-markets')).toBeVisible()
+  expect(await page.getByTestId('real-asset').count()).toBeGreaterThanOrEqual(10)
+  await expect(page.getByTestId('after-decision')).toContainText('코스피')
+  await page.getByRole('button', { name: '환율', exact: true }).click()
+  await expect(page.getByTestId('real-asset').first()).toContainText('환율')
+  await shot('markets')
+
+  await openTab(page, 'household')
+  await expect(page.getByTestId('real-household')).toBeVisible()
+  expect(await page.getByTestId('real-hh-indicator').count()).toBeGreaterThanOrEqual(8)
+  expect(await page.getByTestId('real-pattern').count()).toBeGreaterThanOrEqual(2)
+  await expect(page.locator('#tab-panel')).toContainText('영끌 스트레스 테스트')
+  await shot('household')
+
+  await openTab(page, 'advisory')
+  await expect(page.getByTestId('real-policies')).toBeVisible()
+  await expect(page.getByTestId('real-stress')).toHaveCount(2)
+  await expect(page.getByTestId('real-diagnosis')).toBeVisible()
+  expect(await page.getByTestId('diag-cause').count()).toBeGreaterThanOrEqual(1)
+  await expect(page.getByTestId('diag-evidence').first()).toContainText('근거')
+  await expect(page.locator('.speech-title')).toHaveCount(0)       // 가상 연설은 더 이상 나오지 않는다
+  await shot('advisory')
   expect(errors).toEqual([])
 })
 
@@ -137,7 +179,7 @@ test('지금 새로 조회 버튼이 조회 시각을 갱신하고, 최근 결�
   await page.locator('#tab-advisory').click()
   const real = page.getByTestId('real-policies')
   await expect(real).toBeVisible()
-  await expect(real).toContainText('평가가 아닙니다')
+  await expect(real).toContainText('출처: 기획재정부 보도자료')
   const firstLink = real.locator('a').first()
   await expect(firstLink).toHaveAttribute('href', /^https:\/\//)
   await expect(firstLink).toHaveAttribute('target', '_blank')

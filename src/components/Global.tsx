@@ -6,6 +6,7 @@ import type { Bias } from '../lib/global'
 import { weightedMidpoint } from '../lib/markets'
 import { expectedImpact, impactLabel } from '../lib/policy'
 import { useData, useSettings } from './Settings'
+import { RealGlobal, useReal } from './RealTabs'
 import { LevelBadge, SectionTitle } from './ui'
 
 const BIAS_CLASS: Record<Bias, string> = { easing: 'dovish', neutral: 'neutral', tightening: 'hawkish' }
@@ -233,7 +234,12 @@ function CountryDetail() {
   )
 }
 
+/** 실데이터(발표 통계)가 있으면 그것만, 없으면 예시 리포트를 보여 준다 */
 export function Global() {
+  return useReal()?.world ? <RealGlobal /> : <GlobalSample />
+}
+
+function GlobalSample() {
   const { reference, lang, t } = useSettings()
   const ds = useData()
   const report = useMemo(() => buildGlobalReport(reference, lang), [reference, lang])

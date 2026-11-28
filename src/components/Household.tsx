@@ -5,6 +5,7 @@ import { formatMoney, formatSignedMoney } from '../lib/format'
 import { dsrLevel, dsrPct } from '../lib/policy'
 import { useData, useSettings } from './Settings'
 import { NumberField } from './Simulator'
+import { RealHousehold, useReal } from './RealTabs'
 import { LevelBadge, SectionTitle } from './ui'
 
 const RATE_SHOCKS = [0, 0.5, 1, 2]
@@ -139,7 +140,75 @@ function StressTest() {
   )
 }
 
+/** 대출 스트레스 테스트와 자가 점검. 사용자가 넣은 값으로 계산하는 도구라 실데이터·예시 화면이 함께 쓴다 */
+function BorrowerTools() {
+  const { selfCheck } = useData()
+  const { lang } = useSettings()
+  return (
+    <>
+      <SectionTitle
+        title={pick(lang, { ko: '영끌 스트레스 테스트', en: 'Mortgage Rate Shock Stress Test', ja: '借入ストレステスト', zh: '房贷加息压力测试', tr: 'Kredi Faiz Şoku Stres Testi', id: 'Uji Stres Pinjaman Maksimal', vi: 'Kiểm tra sức chịu đựng khi vay tối đa' })}
+        desc={pick(lang, {
+          ko: '대출을 받기 전에, 금리가 오르면 매달 얼마를 더 내야 하는지 확인해 보세요.',
+          en: 'Before taking on debt, check how much your monthly payment and DSR rise if interest rates increase.',
+          ja: '借入前に、金利が上がった場合毎月の返済額がいくら増えるか確認してください。',
+          zh: '在申请贷款前，先测算若利率上升每月需多还多少本息及DSR变化。',
+          tr: 'Kredi almadan önce faizler yükselirse aylık taksitinizin ne kadar artacağını kontrol edin.',
+          id: 'Sebelum mengambil pinjaman, periksa berapa tambahan angsuran bulanan Anda jika suku bunga naik.',
+          vi: 'Trước khi vay, hãy kiểm tra xem mỗi tháng bạn phải trả thêm bao nhiêu nếu lãi suất tăng.',
+        })}
+      />
+      <StressTest />
+
+      <SectionTitle
+        title={pick(lang, { ko: '대출 전 자가 점검', en: 'Pre-Borrowing Self-Checklist', ja: '借入前のセルフチェック', zh: '贷款前自我核查清单', tr: 'Borçlanma Öncesi Öz Kontrol', id: 'Pemeriksaan Mandiri Sebelum Meminjam', vi: 'Tự kiểm tra trước khi vay' })}
+        desc={pick(lang, {
+          ko: "하나라도 '아니오'라면 대출 규모나 시점을 다시 생각해 보세요.",
+          en: 'If you answer "No" to any item below, reconsider the loan size or timing.',
+          ja: '一つでも「いいえ」があれば、借入規模や時期を再検討してください。',
+          zh: '若以下任一问题回答为“否”，建议重新考虑贷款规模或时机。',
+          tr: 'Aşağıdakilerden herhangi birine yanıtınız "Hayır" ise kredi tutarını veya zamanlamasını yeniden düşünün.',
+          id: 'Jika ada satu saja jawaban "Tidak", pertimbangkan kembali besaran atau waktu pinjaman Anda.',
+          vi: 'Nếu có dù chỉ một câu trả lời là "Không", hãy cân nhắc lại quy mô hoặc thời điểm vay.',
+        })}
+      />
+      <div className="card">
+        <ol className="checklist">
+          {selfCheck.map((c) => (
+            <li key={c.question}>
+              <strong>{c.question}</strong>
+              <span className="small muted">{c.why}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="note">
+        {pick(lang, {
+          ko: '가계 전반의 일반적인 경향을 정리한 정보이며 특정 금융상품 가입이나 부동산·자산의 매수·매도 권유가 아닙니다. 실제 대출은 금융회사 상담으로 조건을 확인하세요.',
+          en: 'This summarizes general household financial trends and is not advice to purchase any financial product or real estate. Consult a licensed financial institution for actual loan terms.',
+          ja: '家計全般の一般的な傾向を整理した情報であり、特定の金融商品や不動産・資産の売買勧誘ではありません。実際の借入条件は金融機関でご確認ください。',
+          zh: '以上信息仅总结家庭部门的一般财务趋势，不构成任何金融产品或房产买卖建议。实际贷款条件请咨询金融机构。',
+          tr: 'Bu bilgiler hanehalkı genel eğilimlerini özetler; belirli bir finansal ürün veya gayrimenkul alım-satım tavsiyesi değildir. Gerçek kredi koşulları için finans kuruluşuna danışın.',
+          id: 'Informasi ini merangkum kecenderungan umum rumah tangga dan bukan ajakan untuk membeli produk keuangan tertentu atau membeli maupun menjual properti dan aset. Untuk pinjaman yang sebenarnya, pastikan persyaratannya melalui konsultasi dengan lembaga keuangan.',
+          vi: 'Đây là thông tin tổng hợp về xu hướng chung của hộ gia đình, không phải lời khuyến nghị tham gia sản phẩm tài chính cụ thể hay mua bán bất động sản, tài sản. Với khoản vay thực tế, hãy xác nhận điều kiện qua tư vấn của tổ chức tài chính.',
+        })}
+      </p>
+    </>
+  )
+}
+
+/** 실데이터(한국은행 통계)가 있으면 지표·패턴을 그것으로, 없으면 예시 화면을 보여 준다 */
 export function Household() {
+  if (!useReal()?.household) return <HouseholdSample />
+  return (
+    <>
+      <RealHousehold />
+      <BorrowerTools />
+    </>
+  )
+}
+
+function HouseholdSample() {
   const { getTarget, behaviorPatterns, householdIndicators, selfCheck, isBase, labels } = useData()
   const { lang } = useSettings()
   
@@ -292,53 +361,7 @@ export function Household() {
         ))}
       </div>
 
-      <SectionTitle
-        title={pick(lang, { ko: '영끌 스트레스 테스트', en: 'Mortgage Rate Shock Stress Test', ja: '借入ストレステスト', zh: '房贷加息压力测试', tr: 'Kredi Faiz Şoku Stres Testi', id: 'Uji Stres Pinjaman Maksimal', vi: 'Kiểm tra sức chịu đựng khi vay tối đa' })}
-        desc={pick(lang, {
-          ko: '대출을 받기 전에, 금리가 오르면 매달 얼마를 더 내야 하는지 확인해 보세요.',
-          en: 'Before taking on debt, check how much your monthly payment and DSR rise if interest rates increase.',
-          ja: '借入前に、金利が上がった場合毎月の返済額がいくら増えるか確認してください。',
-          zh: '在申请贷款前，先测算若利率上升每月需多还多少本息及DSR变化。',
-          tr: 'Kredi almadan önce faizler yükselirse aylık taksitinizin ne kadar artacağını kontrol edin.',
-          id: 'Sebelum mengambil pinjaman, periksa berapa tambahan angsuran bulanan Anda jika suku bunga naik.',
-          vi: 'Trước khi vay, hãy kiểm tra xem mỗi tháng bạn phải trả thêm bao nhiêu nếu lãi suất tăng.',
-        })}
-      />
-      <StressTest />
-
-      <SectionTitle
-        title={pick(lang, { ko: '대출 전 자가 점검', en: 'Pre-Borrowing Self-Checklist', ja: '借入前のセルフチェック', zh: '贷款前自我核查清单', tr: 'Borçlanma Öncesi Öz Kontrol', id: 'Pemeriksaan Mandiri Sebelum Meminjam', vi: 'Tự kiểm tra trước khi vay' })}
-        desc={pick(lang, {
-          ko: "하나라도 '아니오'라면 대출 규모나 시점을 다시 생각해 보세요.",
-          en: 'If you answer "No" to any item below, reconsider the loan size or timing.',
-          ja: '一つでも「いいえ」があれば、借入規模や時期を再検討してください。',
-          zh: '若以下任一问题回答为“否”，建议重新考虑贷款规模或时机。',
-          tr: 'Aşağıdakilerden herhangi birine yanıtınız "Hayır" ise kredi tutarını veya zamanlamasını yeniden düşünün.',
-          id: 'Jika ada satu saja jawaban "Tidak", pertimbangkan kembali besaran atau waktu pinjaman Anda.',
-          vi: 'Nếu có dù chỉ một câu trả lời là "Không", hãy cân nhắc lại quy mô hoặc thời điểm vay.',
-        })}
-      />
-      <div className="card">
-        <ol className="checklist">
-          {selfCheck.map((c) => (
-            <li key={c.question}>
-              <strong>{c.question}</strong>
-              <span className="small muted">{c.why}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <p className="note">
-        {pick(lang, {
-          ko: '가계 전반의 일반적인 경향을 정리한 정보이며 특정 금융상품 가입이나 부동산·자산의 매수·매도 권유가 아닙니다. 실제 대출은 금융회사 상담으로 조건을 확인하세요.',
-          en: 'This summarizes general household financial trends and is not advice to purchase any financial product or real estate. Consult a licensed financial institution for actual loan terms.',
-          ja: '家計全般の一般的な傾向を整理した情報であり、特定の金融商品や不動産・資産の売買勧誘ではありません。実際の借入条件は金融機関でご確認ください。',
-          zh: '以上信息仅总结家庭部门的一般财务趋势，不构成任何金融产品或房产买卖建议。实际贷款条件请咨询金融机构。',
-          tr: 'Bu bilgiler hanehalkı genel eğilimlerini özetler; belirli bir finansal ürün veya gayrimenkul alım-satım tavsiyesi değildir. Gerçek kredi koşulları için finans kuruluşuna danışın.',
-          id: 'Informasi ini merangkum kecenderungan umum rumah tangga dan bukan ajakan untuk membeli produk keuangan tertentu atau membeli maupun menjual properti dan aset. Untuk pinjaman yang sebenarnya, pastikan persyaratannya melalui konsultasi dengan lembaga keuangan.',
-          vi: 'Đây là thông tin tổng hợp về xu hướng chung của hộ gia đình, không phải lời khuyến nghị tham gia sản phẩm tài chính cụ thể hay mua bán bất động sản, tài sản. Với khoản vay thực tế, hãy xác nhận điều kiện qua tư vấn của tổ chức tài chính.',
-        })}
-      </p>
+      <BorrowerTools />
     </>
   )
 }

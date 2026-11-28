@@ -5,6 +5,7 @@ import type { PolicyVerdict, StressRow } from '../data/policy'
 import { adverseZ, stressIndex, stressLevel } from '../lib/policy'
 import { useData, useSettings } from './Settings'
 import { RealPolicies } from './RealPolicies'
+import { RealAdvisory, useReal } from './RealTabs'
 import { LevelBadge, Meter, SectionTitle, Segmented } from './ui'
 
 const VERDICT_CLS: Record<PolicyVerdict, string> = {
@@ -86,6 +87,17 @@ export function Advisory() {
   const statement = statements.find((s) => s.id === speaker) ?? statements[0]
   const scenarioName = (id: string) => scenarios.find((s) => s.id === id)?.ko ?? id
   const speakerNames = statements.map((s) => speakerShort(s.speaker))
+  const real = useReal()
+
+  // 실데이터가 있으면 손으로 쓴 예시 진단·점검표·가상 연설은 보여 주지 않는다
+  if (real && (real.stress || real.diagnosis)) {
+    return (
+      <>
+        <RealPolicies />
+        <RealAdvisory stress={real.stress} diagnosis={real.diagnosis} />
+      </>
+    )
+  }
 
   return (
     <>

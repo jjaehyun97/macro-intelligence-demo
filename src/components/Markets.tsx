@@ -12,6 +12,7 @@ import {
 import type { ScenarioId } from '../data/mock'
 import { formatRange, midpoint, upProbability, weightedMidpoint } from '../lib/markets'
 import { readPref, useData, useSettings, writePref } from './Settings'
+import { RealMarkets, useReal } from './RealTabs'
 import { MoveMark, SectionTitle, Segmented } from './ui'
 
 /** 저장된 관심 자산 id 목록을 읽는다. 카탈로그에 없는 값과 초과분은 버린다. */
@@ -231,7 +232,12 @@ function AssetCard({ a, view, badge }: { a: MarketAsset; view: View; badge?: str
   )
 }
 
+/** 실데이터(실제 시세)가 있으면 그것만, 없으면 예시 화면을 보여 준다 */
 export function Markets() {
+  return useReal()?.markets ? <RealMarkets /> : <MarketsSample />
+}
+
+function MarketsSample() {
   const [cls, setCls] = useState<ClassFilter>('all')
   const [view, setView] = useState<View>('expected')
   const { marketAssets, sectorImpacts, linkages, scenarios, isBase, labels } = useData()

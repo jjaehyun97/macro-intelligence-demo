@@ -5,6 +5,8 @@
  * 블록 하나가 잘못됐으면 그 블록만 null(또는 빈 목록)로 두고 나머지는 쓴다.
  * 링크는 https 만 받는다. 문자열은 React 가 이스케이프해 그린다.
  */
+import { EMPTY_REAL, parseReal, type LiveReal } from './liveReal'
+
 export type Outcome3 = 'up' | 'hold' | 'down'
 
 export interface LiveDecision {
@@ -77,9 +79,11 @@ export interface LiveExtras {
   experts: LiveExperts | null
   news: NewsDay[]
   policies: LivePolicies | null
+  /** 수집 지표로 만든 세계·자산시장·가계·스트레스·진단. 부분마다 없으면 null */
+  real: LiveReal
 }
 
-export const EMPTY_EXTRAS: LiveExtras = { decision: null, nextMeeting: null, experts: null, news: [], policies: null }
+export const EMPTY_EXTRAS: LiveExtras = { decision: null, nextMeeting: null, experts: null, news: [], policies: null, real: EMPTY_REAL }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -225,5 +229,6 @@ export function parseExtras(json: unknown): LiveExtras {
     experts: experts(json.expertViews),
     news: news(json.news),
     policies: policies(json.policies),
+    real: parseReal(json.real),
   }
 }

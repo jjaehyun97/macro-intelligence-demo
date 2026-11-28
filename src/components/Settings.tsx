@@ -4,6 +4,8 @@ import { buildDataset, type Dataset } from '../data/dataset'
 import { LANGS, translate, type I18nKey, type Lang } from '../data/i18n'
 import { countryStress, crossFxChangePct, rateGapPp } from '../lib/country'
 import { applyLive, useLive } from '../lib/liveData'
+import type { LiveReal } from '../lib/liveReal'
+import { stressIndex, stressLevel } from '../lib/policy'
 import { LevelBadge } from './ui'
 
 export type Theme = 'light' | 'dark'
@@ -104,7 +106,84 @@ function pct(v: number, signed = false): string {
 }
 
 /** 진단 국가와 글로벌 기준 국가를 나란히 비교하는 요약 띠. 모든 탭 상단에 표시한다. */
+/**
+ * 국가 요약 띠에 넣을 실제 값(한국, 실데이터가 있을 때). 값이 없는 칸은 null 로 두어 화면에서 뺀다.
+ * 금리차·환율은 기준 국가의 실제 값이 있을 때만 계산한다(예시 값과 섞지 않는다).
+ */
+export function realStrip(real: LiveReal, reference: CountryCode) {
+  const kr = real.world?.countries.find((c) => c.code === 'KR')
+  if (!kr?.policyRate) return null
+  const ref = real.world?.countries.find((c) => c.code === reference)
+  const usdkrw = real.markets?.assets.find((a) => a.id === 'USDKRW')?.change.m1
+  const rows = real.stress?.domestic ?? []
+  const score = rows.length > 0 ? stressIndex(rows) : null
+  return {
+    policyRate: kr.policyRate.value,
+    cpi: kr.inflation?.value ?? null,
+    gdp: kr.growth?.value ?? null,
+    unemployment: kr.unemployment?.value ?? null,
+    stress: score === null ? null : { score, level: stressLevel(score) },
+    gap: ref?.policyRate && reference !== 'KR' ? kr.policyRate.value - ref.policyRate.value : null,
+    // 원/달러 환율이 오르면 원화 가치는 내린다. 달러 기준일 때만 보여 준다
+    fx: reference === 'US' && usdkrw !== null && usdkrw !== undefined ? (1 / (1 + usdkrw / 100) - 1) * 100 : null,
+    asOf: real.world?.asOf ?? '',
+    headline: real.diagnosis ? real.diagnosis.regime : null,
+  }
+}
+
 export function CountryStrip() {
+  const live = useLive()
+  const { country: selected, reference: refCode } = useSettings()
+  const strip = live && selected === 'KR' ? realStrip(live.extras.real, refCode) : null
+  return strip ? <RealCountryStrip strip={strip} /> : <SampleCountryStrip />
+}
+
+function RealCountryStrip({ strip }: { strip: NonNullable<ReturnType<typeof realStrip>> }) {
+  const { country, reference, lang, t, htmlLang } = useSettings()
+  const c = getCountry(country)
+  const r = getCountry(reference)
+  const cell = (label: string, v: number | null) =>
+    v === null ? null : <div><span className="tiny faint">{label}</span><strong className="num">{pct(v)}</strong></div>
+  return (
+    <section className="card country-strip" aria-label={t('cs.title')} data-testid="real-country-strip">
+      <div className="card-head">
+        <div>
+          <span className="tiny faint">{t('cs.title')}</span>
+          <h3>{`${c.flag} ${countryName(c.code, htmlLang)} · ${centralBankLabel(c.code, lang)}`}</h3>
+        </div>
+        <span className="chip">{`${t('cs.vs')}: ${r.flag} ${countryName(r.code, htmlLang)}`}</span>
+      </div>
+      <p className="small muted">
+        {strip.headline ? (lang === 'ko' ? `모형 진단: ${strip.headline} · ` : `Model diagnosis: ${strip.headline} · `) : ''}
+        {lang === 'ko' ? `실제 발표값(${strip.asOf} 기준)` : `Published values (as of ${strip.asOf})`}
+      </p>
+      <div className="strip-grid">
+        {cell(t('cs.policyRate'), strip.policyRate)}
+        {cell(t('cs.cpi'), strip.cpi)}
+        {cell(t('cs.gdp'), strip.gdp)}
+        {cell(t('cs.unemployment'), strip.unemployment)}
+        {strip.stress && (
+          <div>
+            <span className="tiny faint">{t('cs.stress')}</span>
+            <span className="row">
+              <strong className="num">{strip.stress.score}</strong>
+              <LevelBadge level={strip.stress.level} label={t(`level.${strip.stress.level}`)} />
+            </span>
+          </div>
+        )}
+        {strip.gap !== null && (
+          <div><span className="tiny faint">{t('cs.rateGap')}</span><strong className="num">{`${strip.gap > 0 ? '+' : strip.gap < 0 ? '−' : ''}${Math.abs(strip.gap).toFixed(2)}%p`}</strong></div>
+        )}
+        {strip.fx !== null && (
+          <div><span className="tiny faint">{`${c.currency}/${r.currency} · ${t('cs.fx')}`}</span><strong className={`num ${strip.fx < 0 ? 'move-down-bad' : strip.fx > 0 ? 'move-up-good' : ''}`}>{pct(strip.fx, true)}</strong></div>
+        )}
+      </div>
+      {lang !== 'ko' && <p className="note">{t('cs.bodyNote')}</p>}
+    </section>
+  )
+}
+
+function SampleCountryStrip() {
   const { country, reference, lang, t, htmlLang } = useSettings()
   const c = getCountry(country)
   const r = getCountry(reference)

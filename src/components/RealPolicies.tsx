@@ -4,12 +4,15 @@
  */
 import { useLive } from '../lib/liveData'
 import { two } from './LiveBrief'
+import { useReal } from './RealTabs'
 import { useSettings } from './Settings'
 import { SectionTitle } from './ui'
 
 export function RealPolicies() {
   const { lang, country } = useSettings()
   const live = useLive()
+  const real = useReal()
+  const realBelow = Boolean(real && (real.stress || real.diagnosis))
   if (!live || country !== 'KR') return null
   const { policies, decision } = live.extras
   if (!policies && !decision) return null
@@ -63,11 +66,14 @@ export function RealPolicies() {
         ))}
       </div>
       <p className="note">
-        {two(
-          lang,
-          '출처: 기획재정부 보도자료, 미국 연준 통화정책 보도자료, 한국은행 의결문. 아래의 진단·정책 점검표·연설·처방은 서비스 형태를 보여 주는 예시이며, 실제 정책에 대한 평가가 아닙니다.',
-          'Sources: Ministry of Economy and Finance press releases, Federal Reserve monetary policy releases, Bank of Korea statements. The diagnosis, policy review, speech and prescriptions below are illustrative samples, not an assessment of actual policy.',
-        )}
+        {two(lang, '출처: 기획재정부 보도자료, 미국 연준 통화정책 보도자료, 한국은행 의결문. ', 'Sources: Ministry of Economy and Finance press releases, Federal Reserve monetary policy releases, Bank of Korea statements. ')}
+        {realBelow
+          ? two(lang, '아래 진단은 이 발표와 실제 지표를 근거로 모형이 쓴 의견입니다.', 'The diagnosis below is a model opinion based on these announcements and actual indicators.')
+          : two(
+              lang,
+              '아래의 진단·정책 점검표·연설·처방은 서비스 형태를 보여 주는 예시이며, 실제 정책에 대한 평가가 아닙니다.',
+              'The diagnosis, policy review, speech and prescriptions below are illustrative samples, not an assessment of actual policy.',
+            )}
       </p>
     </section>
   )
