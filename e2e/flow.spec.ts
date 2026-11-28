@@ -133,6 +133,15 @@ test('지금 새로 조회 버튼이 조회 시각을 갱신하고, 최근 결�
   await expect(note).toContainText(/스냅샷을 다시 읽었습니다|다시 실행했습니다|최근 실행 결과/, { timeout: 620_000 })
   expect(await note.innerText()).not.toBe(before)
 
+  // 정책 진단·제언 탭: 실제 정책 발표(공식 보도자료)가 예시 내용보다 위에 나온다
+  await page.locator('#tab-advisory').click()
+  const real = page.getByTestId('real-policies')
+  await expect(real).toBeVisible()
+  await expect(real).toContainText('평가가 아닙니다')
+  const firstLink = real.locator('a').first()
+  await expect(firstLink).toHaveAttribute('href', /^https:\/\//)
+  await expect(firstLink).toHaveAttribute('target', '_blank')
+
   // 뉴스 근거 탭: 날짜별 목록, 링크는 새 창
   await openTab(page, 'news')
   await expect(page.getByTestId('news-day').first()).toBeVisible()
