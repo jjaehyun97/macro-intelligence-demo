@@ -133,6 +133,48 @@ suite('refreshLive and the live cards (exported snapshot)', () => {
     expect(getViewedAt()).toBe('2026-11-28T03:00:00.000Z')
   })
 
+  it('polls the status while the server runs in the background, then loads the new dashboard', async () => {
+    const calls: string[] = []
+    const sleeps: number[] = []
+    let polls = 0
+    const fresh = JSON.parse(JSON.stringify(raw))
+    fresh.forecast.pressureIndex = 0.123
+    const res = await refreshLive('https://api.example.com', async (url, init) => {
+      calls.push(`${init?.method} ${url.replace('https://api.example.com', '')}`)
+      if (url.endsWith('/v1/refresh')) {
+        return polls === 0
+          ? ok({ ...raw, refresh: { refreshed: false, reason: 'started', running: true, retryAfterSec: 600 } })
+          : ok({ ...fresh, refresh: { refreshed: false, reason: 'cooldown', running: false, retryAfterSec: 480 } })
+      }
+      if (url.endsWith('/v1/refresh/status')) {
+        polls += 1
+        if (polls === 1) return { ok: false, json: async () => ({}) }          // 상태 조회가 한 번 실패해도 계속 기다린다
+        return ok(polls < 3 ? { running: true } : { running: false, lastReason: 'ok', retryAfterSec: 480 })
+      }
+      return ok(fresh)
+    }, NOW, { pollMs: 5000, sleep: async (ms) => { sleeps.push(ms) } })
+    expect(calls).toEqual(['POST /v1/refresh', 'GET /v1/refresh/status', 'GET /v1/refresh/status', 'GET /v1/refresh/status', 'POST /v1/refresh'])
+    expect(sleeps).toEqual([5000, 5000, 5000])
+    expect(res).toMatchObject({ mode: 'server', refreshed: true, retryAfterSec: 480 })
+  })
+
+  it('reports a failed background run and a wait that ran out without claiming a re-run', async () => {
+    const failed = await refreshLive('https://api.example.com', async (url) => {
+      if (url.endsWith('/v1/refresh')) return ok({ ...raw, refresh: { reason: 'running', running: true, retryAfterSec: 300 } })
+      if (url.endsWith('/v1/refresh/status')) return ok({ running: false, lastReason: 'run_failed', retryAfterSec: 250 })
+      return ok(raw)
+    }, NOW, { sleep: async () => {} })
+    expect(failed).toMatchObject({ mode: 'server', refreshed: false, retryAfterSec: 250 })
+    let polls = 0
+    const timedOut = await refreshLive('https://api.example.com', async (url) => {
+      if (url.endsWith('/v1/refresh')) return ok({ ...raw, refresh: { reason: 'started', running: true, retryAfterSec: 600 } })
+      polls += 1
+      return ok({ running: true })
+    }, NOW, { pollMs: 1000, maxWaitMs: 3000, sleep: async () => {} })
+    expect(polls).toBe(3)                                                      // 끝없이 묻지 않는다
+    expect(timedOut).toMatchObject({ mode: 'server', refreshed: false, retryAfterSec: 600 })
+  })
+
   it('reports a cooldown answer as not re-run', async () => {
     const res = await refreshLive('https://api.example.com', async () => ok({ ...raw, refresh: { refreshed: false, retryAfterSec: 120 } }), NOW)
     expect(res).toMatchObject({ mode: 'server', refreshed: false, retryAfterSec: 120 })

@@ -161,7 +161,11 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
               : pick(settings.lang, { ko: '지금 새로 조회', en: 'Refresh now', ja: '今すぐ再照会', zh: '立即刷新', tr: 'Şimdi yenile', id: 'Muat ulang', vi: 'Làm mới ngay' })}
           </button>
           <span className="tiny muted" role="status" data-testid="viewed-at">
-            {refreshNote(settings.lang, viewedAt, refreshResult, apiBaseOf(apiBase) !== null)}
+            {refreshing && apiBaseOf(apiBase) !== null
+              ? (settings.lang === 'ko'
+                ? '서버가 수집·예측을 다시 실행하는 중입니다(보통 1~5분). 끝나면 수치가 바뀝니다. 그동안 화면은 그대로 볼 수 있습니다'
+                : 'The server is collecting data and re-running the forecast (usually 1–5 min). Numbers update when it finishes')
+              : refreshNote(settings.lang, viewedAt, refreshResult, apiBaseOf(apiBase) !== null)}
           </span>
         </div>
         <div className="brand">

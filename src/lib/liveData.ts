@@ -461,37 +461,83 @@ export function useViewedAt(): string | null {
   return useSyncExternalStore(subscribe, getViewedAt, getViewedAt)
 }
 
+export interface RefreshOptions {
+  /** 요청 1건의 제한 시간 */
+  timeoutMs?: number
+  /** 서버가 백그라운드로 도는 동안 상태를 묻는 간격 */
+  pollMs?: number
+  /** 백그라운드 실행을 기다리는 최대 시간. 넘으면 그때까지의 최신 결과를 보여 준다 */
+  maxWaitMs?: number
+  sleep?: (ms: number) => Promise<void>
+}
+
+async function fetchJson(fetcher: Fetcher, url: string, method: string, timeoutMs: number): Promise<unknown | null> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetcher(url, { signal: ctrl.signal, method, cache: 'no-store' })
+    return res.ok ? await res.json() : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * 버튼을 눌렀을 때 데이터를 다시 받는다.
- * 서버가 있으면 POST /v1/refresh(수집·예측 재실행), 없으면 정적 스냅샷을 캐시 없이 다시 읽는다.
- * 실패하면 기존 화면 데이터를 건드리지 않는다.
+ * 서버가 있으면 POST /v1/refresh. 서버가 수집·예측을 백그라운드로 돌리면(running) GET /v1/refresh/status 를
+ * 주기적으로 물어 끝난 뒤 POST /v1/refresh 를 한 번 더 불러 새 결과를 받는다(수 분 걸릴 수 있어 요청 하나로 기다리지 않는다).
+ * 서버가 없으면 정적 스냅샷을 캐시 없이 다시 읽는다. 실패하면 기존 화면 데이터를 건드리지 않는다.
  */
 export async function refreshLive(apiBase: string | undefined, fetcher: Fetcher, now: () => Date = () => new Date(),
-  timeoutMs = 240000): Promise<RefreshResult> {
+  opts: RefreshOptions = {}): Promise<RefreshResult> {
+  const timeoutMs = opts.timeoutMs ?? 20000
+  const pollMs = opts.pollMs ?? 5000
+  const maxWaitMs = opts.maxWaitMs ?? 600000
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const base = apiBaseOf(apiBase)
-  const tries: { url: string; method: string; mode: 'server' | 'snapshot' }[] = []
-  if (base) tries.push({ url: `${base}/v1/refresh`, method: 'POST', mode: 'server' })
-  tries.push({ url: `/data/dashboard-KR.json?t=${now().getTime()}`, method: 'GET', mode: 'snapshot' })
-  for (const t of tries) {
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), t.mode === 'server' ? timeoutMs : 8000)
-    try {
-      const res = await fetcher(t.url, { signal: ctrl.signal, method: t.method, cache: 'no-store' })
-      if (!res.ok) continue
-      const json = await res.json()
-      const parsed = parseLive(json)
-      if (!parsed) continue
-      const info = typeof json === 'object' && json !== null ? (json as { refresh?: Record<string, unknown> }).refresh : undefined
-      const wait = info && typeof info.retryAfterSec === 'number' && info.retryAfterSec >= 0 ? Math.min(info.retryAfterSec, 86400) : 0
-      status = t.mode === 'server' ? 'api' : 'snapshot'
+
+  if (base) {
+    const json = await fetchJson(fetcher, `${base}/v1/refresh`, 'POST', timeoutMs)
+    const parsed = parseLive(json)
+    if (parsed) {
+      const info = (json as { refresh?: Record<string, unknown> }).refresh ?? {}
+      let wait = typeof info.retryAfterSec === 'number' && info.retryAfterSec >= 0 ? Math.min(info.retryAfterSec, 86400) : 0
+      let refreshed = info.refreshed === true
+      let latest = parsed
+      if (info.running === true) {
+        // 서버가 도는 중: 끝날 때까지 상태를 묻는다. 상태 조회가 실패해도 계속 기다린다
+        let finished: Record<string, unknown> | null = null
+        for (let waited = 0; waited < maxWaitMs && !finished; waited += pollMs) {
+          await sleep(pollMs)
+          const st = await fetchJson(fetcher, `${base}/v1/refresh/status`, 'GET', timeoutMs)
+          if (typeof st === 'object' && st !== null && (st as Record<string, unknown>).running === false) finished = st as Record<string, unknown>
+        }
+        if (finished) {
+          // 방금 실행한 결과는 서버 메모리에 있다(같은 날 두 번째 실행은 DB 에 저장하지 않는다).
+          // 최소 간격 안의 POST /v1/refresh 는 다시 돌리지 않고 그 결과를 준다
+          const again = parseLive(await fetchJson(fetcher, `${base}/v1/refresh`, 'POST', timeoutMs))
+          if (again) {
+            latest = again
+            refreshed = finished.lastReason === 'ok'
+          }
+          if (typeof finished.retryAfterSec === 'number' && finished.retryAfterSec >= 0) wait = Math.min(finished.retryAfterSec, 86400)
+        }
+      }
+      status = 'api'
       viewedAt = now().toISOString()
-      setLive(parsed)
-      return { mode: t.mode, refreshed: t.mode === 'server' && info?.refreshed === true, retryAfterSec: wait, viewedAt }
-    } catch {
-      // 다음 주소로 넘어간다
-    } finally {
-      clearTimeout(timer)
+      setLive(latest)
+      return { mode: 'server', refreshed, retryAfterSec: wait, viewedAt }
     }
+  }
+
+  const snap = parseLive(await fetchJson(fetcher, `/data/dashboard-KR.json?t=${now().getTime()}`, 'GET', 8000))
+  if (snap) {
+    status = 'snapshot'
+    viewedAt = now().toISOString()
+    setLive(snap)
+    return { mode: 'snapshot', refreshed: false, retryAfterSec: 0, viewedAt }
   }
   return { mode: 'failed', refreshed: false, retryAfterSec: 0, viewedAt: viewedAt ?? '' }
 }
