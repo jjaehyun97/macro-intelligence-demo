@@ -267,6 +267,11 @@ input[type='range'] { width: 100%; accent-color: var(--brand); }
 .evidence-cards { display: grid; gap: 6px; margin-top: 10px; }
 .evidence-card { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; white-space: normal; }
 .evidence-card small, .evidence-cards > small { color: var(--muted); font-size: 12px; }
+.web-evidence { display: grid; gap: 4px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; white-space: normal; }
+.web-evidence small { color: var(--muted); font-size: 12px; }
+.web-evidence .search-entry { width: 100%; height: 56px; border: 0; background: transparent; }
+.web-note { display: block; margin-top: 8px; font-size: 12px; }
+.web-toggle { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
 .load-note { font-size: 12px; color: var(--muted); padding: 2px 16px; }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .preset { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 13px; }
@@ -505,3 +510,24 @@ details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .drivers { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
 .drivers li { display: flex; justify-content: space-between; gap: 12px; }
 .agent-prov p { margin: 0; }
+
+/* ── 새로 조회 버튼 · 실데이터 요약 카드 · 뉴스 근거 */
+.refresh-box { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 150px; }
+.refresh-btn { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; font-weight: 700; font-size: 0.9rem; }
+.refresh-btn:disabled { opacity: 0.6; cursor: progress; }
+.brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.brief-card { display: flex; flex-direction: column; gap: 8px; }
+.brief-top { font-size: 1.15rem; margin: 0; }
+.brief-text { margin: 0; font-size: 0.88rem; line-height: 1.6; }
+.brief-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--border); }
+.brief-bar span { display: block; height: 100%; }
+.brief-legend, .brief-surveys, .brief-dots ul, .news-day ul { list-style: none; margin: 0; padding: 0; }
+.brief-legend { display: flex; gap: 14px; font-size: 0.85rem; }
+.brief-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.brief-details summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+.brief-details h4 { margin: 12px 0 4px; font-size: 0.88rem; }
+.brief-dots li { display: grid; grid-template-columns: 56px 1fr 44px; gap: 8px; align-items: center; font-size: 0.85rem; }
+.brief-surveys li, .news-day li { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.brief-surveys li:last-child, .news-day li:last-child { border-bottom: 0; }
+.news-day { margin-bottom: 12px; }
+.news-day h3 { margin: 0 0 6px; font-size: 0.95rem; }

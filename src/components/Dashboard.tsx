@@ -3,6 +3,7 @@ import { HORIZONS, type Horizon, type TargetId } from '../data/mock'
 import { formatPct, formatPp } from '../lib/format'
 import { dominantKey, HorizonColumns, OutcomeLegend, ProbabilityGauge } from './charts'
 import { useData, useSettings } from './Settings'
+import { LiveBrief } from './LiveBrief'
 import { DIRECTION_COLOR, DirectionBadge, LevelBadge, Meter, SectionTitle, Segmented, type TabId } from './ui'
 
 interface Props {
@@ -182,6 +183,7 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
 
   return (
     <>
+      <LiveBrief onNavigate={onNavigate} />
       <SectionTitle title={ui.targetTitle} desc={ui.targetDesc} />
       <div className="grid grid-3">
         {targets.map((t) => {

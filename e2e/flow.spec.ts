@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const TAB_IDS = ['dashboard', 'global', 'agents', 'scenarios', 'markets', 'advisory', 'occupations', 'household', 'simulator', 'ask', 'backtest', 'architecture']
+const TAB_IDS = ['dashboard', 'global', 'agents', 'scenarios', 'markets', 'advisory', 'occupations', 'household', 'simulator', 'ask', 'backtest', 'news', 'architecture']
 
 /** 페이지 오류와 콘솔 오류를 모은다. 테스트 끝에서 비어 있어야 한다 */
 function watchErrors(page: Page): string[] {
@@ -59,7 +59,7 @@ test('모든 탭이 렌더링되고 실데이터·예시 표시가 구분된다'
   const errors = watchErrors(page)
   const expected: Record<string, string | null> = {
     dashboard: 'mixed', global: 'mock', agents: 'live', scenarios: 'mixed', markets: 'mock', advisory: 'mock',
-    occupations: 'mock', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', architecture: null,
+    occupations: 'mock', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', news: 'live', architecture: null,
   }
   for (const id of TAB_IDS) {
     await openTab(page, id)
@@ -111,4 +111,34 @@ test('면책 고지가 항상 보인다', async ({ page }) => {
   await expect(page.locator('footer, .footer').first()).toContainText('투자 권유가 아니')
   await openTab(page, 'scenarios')
   await expect(page.locator('footer, .footer').first()).toContainText('투자 권유가 아니')
+})
+
+test('지금 새로 조회 버튼이 조회 시각을 갱신하고, 최근 결정·다음 회의·뉴스 근거가 보인다', async ({ page }) => {
+  const errors = watchErrors(page)
+  // 대시보드 맨 위: 다음 회의 확률과 최근 결정
+  await expect(page.getByTestId('next-meeting')).toBeVisible()
+  await expect(page.getByTestId('latest-decision')).toContainText(/인상|동결|인하/)
+  await page.getByTestId('latest-decision').locator('summary').click()
+  await expect(page.getByTestId('latest-decision').locator('details section').first()).toBeVisible()
+
+  // 새로 조회: 서버가 없으면 저장된 스냅샷을 다시 읽고 그 사실을 적는다. 조회 시각이 바뀐다
+  const note = page.getByTestId('viewed-at')
+  await expect(note).toContainText('조회 시각')
+  const before = await note.innerText()
+  await page.waitForTimeout(1100)
+  await page.getByTestId('refresh').click()
+  await expect(note).toContainText(/스냅샷을 다시 읽었습니다|다시 실행했습니다|최근 실행 결과/)
+  expect(await note.innerText()).not.toBe(before)
+
+  // 뉴스 근거 탭: 날짜별 목록, 링크는 새 창
+  await openTab(page, 'news')
+  await expect(page.getByTestId('news-day').first()).toBeVisible()
+  const link = page.getByTestId('news-day').first().locator('a').first()
+  await expect(link).toHaveAttribute('href', /^https:\/\//)
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+
+  // 시나리오 탭에 가짜 시뮬레이션 버튼이 없다
+  await openTab(page, 'scenarios')
+  await expect(page.getByText('실시간 시뮬레이션 시작')).toHaveCount(0)
+  expect(errors).toEqual([])
 })

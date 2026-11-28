@@ -16,6 +16,7 @@ export type TabId =
   | 'simulator'
   | 'ask'
   | 'backtest'
+  | 'news'
   | 'architecture'
 
 export const DIRECTION_COLOR: Record<Direction, string> = {

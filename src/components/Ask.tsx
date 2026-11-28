@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Dataset } from '../data/dataset'
 import { pick, type Lang } from '../data/i18n'
-import { askRemote, askUrl, type EvidenceCard } from '../lib/askApi'
+import { askRemote, askSessionId, askUrl, type EvidenceCard, type WebGrounding } from '../lib/askApi'
 import { useLive } from '../lib/liveData'
 import { answerQuestion, MAX_QUESTION_LENGTH } from '../lib/qa'
 import { useData, useSettings } from './Settings'
@@ -16,7 +16,55 @@ interface Message {
   cards?: EvidenceCard[]
   /** 실데이터 답변의 기준일 */
   asOf?: string
+  /** 웹 검색 보조 근거(요청했고 성공했을 때만) */
+  web?: WebGrounding | null
+  /** 웹 검색 보조를 요청했지만 결과가 없을 때의 안내 */
+  webNote?: string
   pending?: boolean
+}
+
+const WEB_NOTES: Record<string, string> = {
+  off: '웹 검색 보조가 설정돼 있지 않습니다.',
+  limit: '오늘 웹 검색 보조 한도에 도달했습니다.',
+  paused: '웹 검색 보조가 일시 중지돼 있습니다.',
+  blocked: '이 질문은 웹 검색 보조로 보내지 않습니다.',
+  unavailable: '웹 검색 결과를 가져오지 못했습니다.',
+}
+
+/**
+ * 웹 검색 보조 근거. 모형 확률의 근거가 아니라 참고용이라 따로 묶어 표시한다.
+ * Google 검색 제안 HTML 은 이용 조건상 그대로 보여 줘야 하므로, 스크립트가 꺼진 sandbox iframe 에 넣는다.
+ */
+export function WebEvidence({ web }: { web: WebGrounding }) {
+  return (
+    <div className="web-evidence" data-testid="web-evidence">
+      <strong>보조 웹 검색 (Google 검색 기반 · AI 생성)</strong>
+      <span>{web.text}</span>
+      {web.sources.length > 0 && (
+        <small>
+          출처:{' '}
+          {web.sources.map((s, i) => (
+            <span key={s.url}>
+              {i > 0 ? ' · ' : ''}
+              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.domain || s.title || '링크'}
+              </a>
+            </span>
+          ))}
+        </small>
+      )}
+      {web.searchEntryHtml && (
+        <iframe
+          className="search-entry"
+          title="Google 검색 제안"
+          sandbox="allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          srcDoc={web.searchEntryHtml}
+        />
+      )}
+      <small className="muted">외부 웹 검색으로 만든 참고 정보입니다. 모형 확률의 근거가 아니며 공식 통계와 다를 수 있습니다.</small>
+    </div>
+  )
 }
 
 const API_BASE = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE
@@ -110,6 +158,7 @@ export function Ask() {
   const [messages, setMessages] = useState<Message[]>(() => [greeting(lang)])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [useWeb, setUseWeb] = useState(false)
   const nextId = useRef(1)
   const chatRef = useRef<HTMLDivElement>(null)
 
@@ -135,11 +184,11 @@ export function Ask() {
     }
     setBusy(true)
     setMessages((prev) => [...prev, userMsg, { id: botId, role: 'bot', text: '…', refs: [], pending: true }])
-    void askRemote(API_BASE, q, (url, init) => fetch(url, init))
+    void askRemote(API_BASE, q, (url, init) => fetch(url, init), undefined, { sessionId: askSessionId(), web: useWeb })
       .then((remote) => {
         // 백엔드가 실패하면 화면 내 답변으로 대체한다
         const bot: Message = remote
-          ? { id: botId, role: 'bot', text: remote.text, refs: [], cards: remote.cards, asOf: remote.asOf }
+          ? { id: botId, role: 'bot', text: remote.text, refs: [], cards: remote.cards, asOf: remote.asOf, web: remote.web, webNote: remote.web ? undefined : WEB_NOTES[remote.webStatus] }
           : { id: botId, role: 'bot', text: local.text, refs: local.refs }
         setMessages((prev) => prev.map((m) => (m.id === botId ? bot : m)))
       })
@@ -219,9 +268,16 @@ export function Ask() {
                     </small>
                   </div>
                 )}
+                {m.web && <WebEvidence web={m.web} />}
+                {m.webNote && <small className="muted web-note">{m.webNote}</small>}
               </div>
             ))}
           </div>
+          {remoteOn && (
+            <label className="web-toggle small muted">
+              <input type="checkbox" checked={useWeb} onChange={(e) => setUseWeb(e.target.checked)} /> 웹 검색으로 보강 (보조 근거, 하루 사용량 제한)
+            </label>
+          )}
           <form className="composer" onSubmit={onSubmit}>
             <input
               className="input"

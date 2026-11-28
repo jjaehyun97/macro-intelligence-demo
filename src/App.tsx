@@ -3,7 +3,7 @@ import { AS_OF, type Horizon, type TargetId } from './data/mock'
 import { isCountryCode, REFERENCE_CODES } from './data/countries'
 import { isLang, LANGS, pick, tabKey, translate } from './data/i18n'
 import { sourceLabel, sourceNote, tabSource } from './lib/dataSource'
-import { loadLive, useLive, useLiveStatus } from './lib/liveData'
+import { apiBaseOf, loadLive, refreshLive, useLive, useLiveStatus, useViewedAt, type RefreshResult } from './lib/liveData'
 import { Advisory } from './components/Advisory'
 import { Agents } from './components/Agents'
 import { Architecture } from './components/Architecture'
@@ -13,6 +13,7 @@ import { Dashboard } from './components/Dashboard'
 import { Global } from './components/Global'
 import { Household } from './components/Household'
 import { Markets } from './components/Markets'
+import { News } from './components/News'
 import { Occupations } from './components/Occupations'
 import { Scenarios } from './components/Scenarios'
 import { Simulator } from './components/Simulator'
@@ -40,6 +41,7 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'simulator', label: '대출·자산 시뮬레이션' },
   { id: 'ask', label: 'AI 질의응답' },
   { id: 'backtest', label: '신뢰도 검증' },
+  { id: 'news', label: '뉴스 근거' },
   { id: 'architecture', label: '아키텍처' },
 ]
 
@@ -71,6 +73,24 @@ function loadSettings(initial?: Partial<Settings>): Settings {
   }
 }
 
+/** 조회 시각과 방금 누른 결과를 한 줄로 설명한다. 서버가 없으면 수치가 스냅샷 시점 그대로임을 알린다. */
+export function refreshNote(lang: Settings['lang'], viewedAt: string | null, result: RefreshResult | null, hasServer: boolean): string {
+  const ko = lang === 'ko'
+  if (!viewedAt) return ko ? '조회 전' : 'Not loaded yet'
+  const at = new Date(viewedAt)
+  const time = Number.isNaN(at.getTime()) ? viewedAt : at.toLocaleString(ko ? 'ko-KR' : 'en-GB', { hour12: false })
+  const head = ko ? `조회 시각 ${time}` : `Viewed ${time}`
+  if (!result) return head
+  if (result.mode === 'failed') return ko ? `${head} · 새로 받지 못해 이전 화면을 유지합니다` : `${head} · refresh failed, keeping previous data`
+  if (result.mode === 'snapshot')
+    return ko
+      ? `${head} · ${hasServer ? '서버 응답 없음' : '수집 서버 미연결'}: 저장된 최신 스냅샷을 다시 읽었습니다`
+      : `${head} · ${hasServer ? 'server unreachable' : 'no data server'}: reloaded the latest stored snapshot`
+  if (result.refreshed) return ko ? `${head} · 방금 수집·예측을 다시 실행했습니다` : `${head} · data collected and forecast re-run just now`
+  const min = Math.ceil(result.retryAfterSec / 60)
+  return ko ? `${head} · 최근 실행 결과입니다(약 ${min}분 뒤 다시 실행 가능)` : `${head} · latest run shown (re-run available in about ${min} min)`
+}
+
 export default function App({ initialTab, initialSettings }: { initialTab?: TabId; initialSettings?: Partial<Settings> }) {
   const [tab, setTab] = useState<TabId>(() => initialTab ?? readHashTab() ?? 'dashboard')
   const [targetId, setTargetId] = useState<TargetId>('BOK')
@@ -97,12 +117,25 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
   }, [settings.theme, settings.lang])
 
   // 실데이터를 한 번 불러온다. 실패하면 예시 데이터로 계속 동작한다.
+  const apiBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE
   useEffect(() => {
-    const env = (import.meta as { env?: Record<string, string | undefined> }).env
-    void loadLive(env?.VITE_API_BASE, (url, init) => fetch(url, init))
-  }, [])
+    void loadLive(apiBase, (url, init) => fetch(url, init))
+  }, [apiBase])
   const live = useLive()
   const liveStatus = useLiveStatus()
+  const viewedAt = useViewedAt()
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshResult, setRefreshResult] = useState<RefreshResult | null>(null)
+  /** "지금 새로 조회": 서버가 있으면 수집·예측을 다시 돌리고, 없으면 저장된 스냅샷을 다시 읽는다 */
+  const onRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      setRefreshResult(await refreshLive(apiBase, (url, init) => fetch(url, init)))
+    } finally {
+      setRefreshing(false)
+    }
+  }
   const liveOn = live !== null && settings.country === 'KR'
   const asOf = liveOn ? live.asOf : AS_OF
 
@@ -120,6 +153,17 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
   return (
     <SettingsContext.Provider value={settings}>
       <header className="app-header">
+        <div className="refresh-box">
+          <button type="button" className="refresh-btn" onClick={() => void onRefresh()} disabled={refreshing} data-testid="refresh">
+            <span aria-hidden="true">{refreshing ? '⏳' : '↻'}</span>{' '}
+            {refreshing
+              ? pick(settings.lang, { ko: '조회 중…', en: 'Refreshing…', ja: '照会中…', zh: '查询中…', tr: 'Yenileniyor…', id: 'Memuat…', vi: 'Đang tải…' })
+              : pick(settings.lang, { ko: '지금 새로 조회', en: 'Refresh now', ja: '今すぐ再照会', zh: '立即刷新', tr: 'Şimdi yenile', id: 'Muat ulang', vi: 'Làm mới ngay' })}
+          </button>
+          <span className="tiny muted" role="status" data-testid="viewed-at">
+            {refreshNote(settings.lang, viewedAt, refreshResult, apiBaseOf(apiBase) !== null)}
+          </span>
+        </div>
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           <div>
@@ -260,6 +304,7 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
         {tab === 'simulator' && <Simulator />}
         {tab === 'ask' && <Ask />}
         {tab === 'backtest' && <Backtest />}
+        {tab === 'news' && <News />}
         {tab === 'architecture' && <Architecture />}
       </main>
 

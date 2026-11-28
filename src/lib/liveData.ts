@@ -24,6 +24,7 @@ import type {
   Trend,
 } from '../data/mock'
 import type { Direction } from './finance'
+import { parseExtras, type LiveExtras } from './liveExtras'
 
 const HORIZON_KEYS: Horizon[] = ['1M', '3M', '6M', '12M']
 const SCENARIO_IDS: ScenarioId[] = ['BASE', 'HAWKISH', 'DOVISH', 'CRISIS']
@@ -85,6 +86,8 @@ export interface LivePayload {
   alerts: AlertCard[]
   backtest: LiveBacktest | null
   disclaimers: string[]
+  /** 최근 결정·다음 회의·전문가 설문·뉴스. 서버가 주지 않으면 빈 값 */
+  extras: LiveExtras
 }
 
 type Obj = Record<string, unknown>
@@ -297,6 +300,7 @@ export function parseLive(json: unknown): LivePayload | null {
     alerts,
     backtest: backtest(json.backtest),
     disclaimers: Array.isArray(json.disclaimers) ? json.disclaimers.map(text).filter((d): d is string => !!d) : [],
+    extras: parseExtras(json),
   }
 }
 
@@ -399,7 +403,7 @@ export function liveSources(apiBase: string | undefined): string[] {
   return out
 }
 
-type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; json: () => Promise<unknown> }>
+type Fetcher = (url: string, init?: { signal?: AbortSignal; method?: string; cache?: RequestCache }) => Promise<{ ok: boolean; json: () => Promise<unknown> }>
 
 /** 순서대로 시도해 처음으로 검증을 통과한 응답을 저장한다. 전부 실패하면 null(예시 데이터 유지). */
 export async function loadLive(apiBase: string | undefined, fetcher: Fetcher, timeoutMs = 8000): Promise<LivePayload | null> {
@@ -413,6 +417,7 @@ export async function loadLive(apiBase: string | undefined, fetcher: Fetcher, ti
       const parsed = parseLive(await res.json())
       if (parsed) {
         status = url.startsWith('/') ? 'snapshot' : 'api'
+        viewedAt = new Date().toISOString()
         setLive(parsed)
         return parsed
       }
@@ -424,4 +429,69 @@ export async function loadLive(apiBase: string | undefined, fetcher: Fetcher, ti
   }
   setStatus('unavailable')
   return null
+}
+
+/** 서버 API 주소. https 이거나 localhost 일 때만 돌려준다(없으면 null). */
+export function apiBaseOf(apiBase: string | undefined): string | null {
+  const base = (apiBase ?? '').trim().replace(/\/+$/, '')
+  return /^https:\/\/[^\s/]+/.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) ? base : null
+}
+
+/**
+ * "지금 새로 조회" 결과.
+ * - server: 서버가 수집·예측을 다시 돌렸다(refreshed) 또는 최소 간격 안이라 방금 결과를 줬다
+ * - snapshot: 서버가 없어 저장된 스냅샷 파일을 다시 읽었다(수치는 스냅샷을 만든 시점 그대로)
+ * - failed: 아무것도 받지 못했다(화면은 그대로 둔다)
+ */
+export interface RefreshResult {
+  mode: 'server' | 'snapshot' | 'failed'
+  refreshed: boolean
+  retryAfterSec: number
+  viewedAt: string
+}
+
+let viewedAt: string | null = null
+
+/** 화면이 마지막으로 데이터를 받은 시각(ISO). 아직 받지 않았으면 null */
+export function getViewedAt(): string | null {
+  return viewedAt
+}
+
+export function useViewedAt(): string | null {
+  return useSyncExternalStore(subscribe, getViewedAt, getViewedAt)
+}
+
+/**
+ * 버튼을 눌렀을 때 데이터를 다시 받는다.
+ * 서버가 있으면 POST /v1/refresh(수집·예측 재실행), 없으면 정적 스냅샷을 캐시 없이 다시 읽는다.
+ * 실패하면 기존 화면 데이터를 건드리지 않는다.
+ */
+export async function refreshLive(apiBase: string | undefined, fetcher: Fetcher, now: () => Date = () => new Date(),
+  timeoutMs = 90000): Promise<RefreshResult> {
+  const base = apiBaseOf(apiBase)
+  const tries: { url: string; method: string; mode: 'server' | 'snapshot' }[] = []
+  if (base) tries.push({ url: `${base}/v1/refresh`, method: 'POST', mode: 'server' })
+  tries.push({ url: `/data/dashboard-KR.json?t=${now().getTime()}`, method: 'GET', mode: 'snapshot' })
+  for (const t of tries) {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), t.mode === 'server' ? timeoutMs : 8000)
+    try {
+      const res = await fetcher(t.url, { signal: ctrl.signal, method: t.method, cache: 'no-store' })
+      if (!res.ok) continue
+      const json = await res.json()
+      const parsed = parseLive(json)
+      if (!parsed) continue
+      const info = typeof json === 'object' && json !== null ? (json as { refresh?: Record<string, unknown> }).refresh : undefined
+      const wait = info && typeof info.retryAfterSec === 'number' && info.retryAfterSec >= 0 ? Math.min(info.retryAfterSec, 86400) : 0
+      status = t.mode === 'server' ? 'api' : 'snapshot'
+      viewedAt = now().toISOString()
+      setLive(parsed)
+      return { mode: t.mode, refreshed: t.mode === 'server' && info?.refreshed === true, retryAfterSec: wait, viewedAt }
+    } catch {
+      // 다음 주소로 넘어간다
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return { mode: 'failed', refreshed: false, retryAfterSec: 0, viewedAt: viewedAt ?? '' }
 }

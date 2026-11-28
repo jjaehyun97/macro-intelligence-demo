@@ -13,6 +13,7 @@ export type SourceKind = 'live' | 'mixed' | 'mock'
 const WHEN_LIVE: Partial<Record<TabId, SourceKind>> = {
   agents: 'live',
   backtest: 'live',
+  news: 'live',
   dashboard: 'mixed',
   scenarios: 'mixed',
   simulator: 'mixed',

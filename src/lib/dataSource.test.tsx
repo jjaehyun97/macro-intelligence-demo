@@ -12,7 +12,7 @@ describe('tabSource', () => {
 
   it('separates live, partly live and sample tabs when live data is on', () => {
     const by = (kind: SourceKind) => TABS.filter((t) => tabSource(t.id, true) === kind).map((t) => t.id).sort()
-    expect(by('live')).toEqual(['agents', 'backtest'])
+    expect(by('live')).toEqual(['agents', 'backtest', 'news'])
     expect(by('mixed')).toEqual(['ask', 'dashboard', 'scenarios', 'simulator'])
     expect(by('mock')).toEqual(['advisory', 'global', 'household', 'markets', 'occupations'])
     expect(tabSource('architecture', true)).toBeNull()
@@ -68,14 +68,17 @@ describe('rendered badges', () => {
     const html = renderToString(<App initialTab="agents" />)
     // 예측 단위 출처: 회의일, 기준일, 모형, LLM, 해시
     expect(html).toContain('data-testid="provenance"')
-    for (const s of [live.meetingDate!, live.asOf.vintage, live.asOf.generatedAt, live.modelVersion, live.llmModel, live.payloadHash.slice(0, 19)]) {
+    // 다음 회의일은 한국은행이 일정을 공개하기 전에는 null 이다(화면에는 '—')
+    if (live.meetingDate) expect(html).toContain(live.meetingDate)
+    for (const s of [live.asOf.vintage, live.asOf.generatedAt, live.modelVersion, live.llmModel, live.payloadHash.slice(0, 19)]) {
       expect(s.length).toBeGreaterThan(3)
       expect(html).toContain(s)
     }
     // 에이전트 단위: 출처 배지, 근거 수치, 점수 계산, 지표 기준 시점
     expect(html.match(/data-testid="agent-provenance"/g)).toHaveLength(6)
-    expect(html).toContain('LLM 판단')
-    expect(html).toContain('규칙 기반 신호')
+    // 배지는 그날 실행에 따라 다르다(LLM 이 전부 성공하면 규칙 기반 배지는 없다). 실제 출처와 일치하는지 본다
+    if (live.agents.some((a) => a.source === 'llm')) expect(html).toContain('LLM 판단')
+    if (live.agents.some((a) => a.source !== 'llm' && !a.abstain)) expect(html).toContain('규칙 기반 신호')
     expect(html).toContain('판단에 쓴 수치')
     expect(html).toContain('점수 계산')
     const inflation = live.agents.find((a) => a.id === 'inflation')!
