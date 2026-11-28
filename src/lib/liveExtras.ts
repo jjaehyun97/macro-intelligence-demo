@@ -57,14 +57,29 @@ export interface NewsDay {
   items: { title: string; url: string; source: string }[]
 }
 
+/** 실제 정책 발표(공식 보도자료 제목·링크). 분야별 최신 순 */
+export interface PolicyArea {
+  area: string
+  total: number
+  items: { date: string; title: string; source: string; url: string }[]
+}
+
+export interface LivePolicies {
+  asOf: string
+  windowDays: number
+  count: number
+  areas: PolicyArea[]
+}
+
 export interface LiveExtras {
   decision: LiveDecision | null
   nextMeeting: LiveNextMeeting | null
   experts: LiveExperts | null
   news: NewsDay[]
+  policies: LivePolicies | null
 }
 
-export const EMPTY_EXTRAS: LiveExtras = { decision: null, nextMeeting: null, experts: null, news: [] }
+export const EMPTY_EXTRAS: LiveExtras = { decision: null, nextMeeting: null, experts: null, news: [], policies: null }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -179,6 +194,29 @@ function news(v: unknown): NewsDay[] {
   return out
 }
 
+/** 정책 발표 묶음. 제목·날짜·https 링크가 온전한 항목만 받고, 남는 분야가 없으면 null */
+function policies(v: unknown): LivePolicies | null {
+  if (!isObj(v) || !isDate(v.asOf)) return null
+  const areas: PolicyArea[] = []
+  for (const a of Array.isArray(v.areas) ? v.areas.slice(0, 12) : []) {
+    if (!isObj(a)) continue
+    const area = str(a.area, 40)
+    const items: PolicyArea['items'] = []
+    for (const it of Array.isArray(a.items) ? a.items.slice(0, 12) : []) {
+      if (!isObj(it) || !isDate(it.date)) continue
+      const title = str(it.title, 200)
+      const url = safeUrl(it.url)
+      if (title && url) items.push({ date: it.date, title, url, source: str(it.source, 60) ?? '' })
+    }
+    if (!area || items.length === 0) continue
+    const total = typeof a.total === 'number' && Number.isInteger(a.total) && a.total >= items.length ? Math.min(a.total, 9999) : items.length
+    areas.push({ area, total, items })
+  }
+  if (areas.length === 0) return null
+  const days = typeof v.windowDays === 'number' && v.windowDays > 0 && v.windowDays <= 366 ? Math.round(v.windowDays) : 60
+  return { asOf: v.asOf, windowDays: days, count: areas.reduce((n, a) => n + a.total, 0), areas }
+}
+
 export function parseExtras(json: unknown): LiveExtras {
   if (!isObj(json)) return EMPTY_EXTRAS
   return {
@@ -186,5 +224,6 @@ export function parseExtras(json: unknown): LiveExtras {
     nextMeeting: nextMeeting(json.nextMeeting),
     experts: experts(json.expertViews),
     news: news(json.news),
+    policies: policies(json.policies),
   }
 }

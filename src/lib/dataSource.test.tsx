@@ -13,8 +13,8 @@ describe('tabSource', () => {
   it('separates live, partly live and sample tabs when live data is on', () => {
     const by = (kind: SourceKind) => TABS.filter((t) => tabSource(t.id, true) === kind).map((t) => t.id).sort()
     expect(by('live')).toEqual(['agents', 'backtest', 'news'])
-    expect(by('mixed')).toEqual(['ask', 'dashboard', 'scenarios', 'simulator'])
-    expect(by('mock')).toEqual(['advisory', 'global', 'household', 'markets', 'occupations'])
+    expect(by('mixed')).toEqual(['advisory', 'ask', 'dashboard', 'occupations', 'scenarios', 'simulator'])
+    expect(by('mock')).toEqual(['global', 'household', 'markets'])
     expect(tabSource('architecture', true)).toBeNull()
   })
 })

@@ -18,6 +18,8 @@ const WHEN_LIVE: Partial<Record<TabId, SourceKind>> = {
   scenarios: 'mixed',
   simulator: 'mixed',
   ask: 'mixed',
+  advisory: 'mixed', // 실제 정책 발표 목록(실데이터) + 진단·처방(예시)
+  occupations: 'mixed', // 기대 영향은 실시간 시나리오 확률로 계산, 직업별 민감도 점수와 문구는 가정
 }
 
 export function tabSource(tab: TabId, liveOn: boolean): SourceKind | null {

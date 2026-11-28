@@ -58,8 +58,8 @@ test('대시보드 → 근거 → 시뮬레이션 흐름이 오류 없이 이어
 test('모든 탭이 렌더링되고 실데이터·예시 표시가 구분된다', async ({ page }) => {
   const errors = watchErrors(page)
   const expected: Record<string, string | null> = {
-    dashboard: 'mixed', global: 'mock', agents: 'live', scenarios: 'mixed', markets: 'mock', advisory: 'mock',
-    occupations: 'mock', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', news: 'live', architecture: null,
+    dashboard: 'mixed', global: 'mock', agents: 'live', scenarios: 'mixed', markets: 'mock', advisory: 'mixed',
+    occupations: 'mixed', household: 'mock', simulator: 'mixed', ask: 'mixed', backtest: 'live', news: 'live', architecture: null,
   }
   for (const id of TAB_IDS) {
     await openTab(page, id)

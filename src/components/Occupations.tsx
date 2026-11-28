@@ -2,11 +2,20 @@ import { useState } from 'react'
 import { impactLabelText, pick } from '../data/i18n'
 import type { ScenarioId } from '../data/mock'
 import type { Occupation } from '../data/policy'
+import { useLive } from '../lib/liveData'
 import { expectedImpact, impactLabel, type ImpactLabel } from '../lib/policy'
 import { useData, useSettings } from './Settings'
 import { SectionTitle, Segmented } from './ui'
 
 type View = 'expected' | ScenarioId
+
+/**
+ * 예시 문구에 박혀 있는 시나리오 확률 "(8%)", "(12개월 46%)", "(%8)" 를 지운다.
+ * 실데이터에서는 확률이 매일 바뀌므로 문구 속 옛 수치가 화면의 실제 확률과 어긋난다.
+ */
+export function dropStalePct(text: string): string {
+  return text.replace(/\s?\((?:[^()]{0,12}\s)?(?:\d{1,3}%|%\d{1,3})\)/g, '')
+}
 
 const LABEL_CLASS: Record<ImpactLabel, string> = { favorable: 'ok', neutral: 'plain', unfavorable: 'warning' }
 
@@ -37,6 +46,8 @@ function ScoreBar({ score }: { score: number }) {
 
 export function Occupations() {
   const [view, setView] = useState<View>('expected')
+  const liveOn = useLive() !== null && useSettings().country === 'KR'
+  const clean = (t: string) => (liveOn ? dropStalePct(t) : t)
   const { getTarget, scenarios, occupations, isBase, labels } = useData()
   const { lang } = useSettings()
   
@@ -213,15 +224,15 @@ export function Occupations() {
             </div>
             <p className="small">
               <strong>{pick(lang, { ko: '지금: ', en: 'Current situation: ', ja: '現在: ', zh: '当前：', tr: 'Şu an: ', id: 'Saat ini: ', vi: 'Hiện nay: ' })}</strong>
-              {o.whyNow}
+              {clean(o.whyNow)}
             </p>
             <p className="small" style={{ marginTop: 6 }}>
               <strong>{pick(lang, { ko: '앞으로: ', en: '12M outlook: ', ja: '今後: ', zh: '未来：', tr: 'İleriye dönük: ', id: 'Ke depan: ', vi: 'Sắp tới: ' })}</strong>
-              {o.whyFuture}
+              {clean(o.whyFuture)}
             </p>
             <ul className="evidence">
               {o.advice.map((a) => (
-                <li key={a}>{a}</li>
+                <li key={a}>{clean(a)}</li>
               ))}
             </ul>
             <p className="note">

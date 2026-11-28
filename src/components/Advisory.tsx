@@ -4,6 +4,7 @@ import { pick, policyVerdictLabel } from '../data/i18n'
 import type { PolicyVerdict, StressRow } from '../data/policy'
 import { adverseZ, stressIndex, stressLevel } from '../lib/policy'
 import { useData, useSettings } from './Settings'
+import { RealPolicies } from './RealPolicies'
 import { LevelBadge, Meter, SectionTitle, Segmented } from './ui'
 
 const VERDICT_CLS: Record<PolicyVerdict, string> = {
@@ -88,6 +89,7 @@ export function Advisory() {
 
   return (
     <>
+      <RealPolicies />
       <SectionTitle
         title={pick(lang, { ko: '정책 진단·제언', en: 'Policy Diagnosis & Prescriptions', ja: '政策診断・提言', zh: '政策诊断与建议', tr: 'Politika Teşhisi ve Öneriler', id: 'Diagnosis & Rekomendasi Kebijakan', vi: 'Chẩn đoán & khuyến nghị chính sách' })}
         desc={pick(lang, {
