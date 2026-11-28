@@ -467,7 +467,7 @@ export function useViewedAt(): string | null {
  * 실패하면 기존 화면 데이터를 건드리지 않는다.
  */
 export async function refreshLive(apiBase: string | undefined, fetcher: Fetcher, now: () => Date = () => new Date(),
-  timeoutMs = 90000): Promise<RefreshResult> {
+  timeoutMs = 240000): Promise<RefreshResult> {
   const base = apiBaseOf(apiBase)
   const tries: { url: string; method: string; mode: 'server' | 'snapshot' }[] = []
   if (base) tries.push({ url: `${base}/v1/refresh`, method: 'POST', mode: 'server' })
