@@ -70,7 +70,9 @@ describe('rendered badges', () => {
     expect(html).toContain('data-testid="provenance"')
     // 다음 회의일은 한국은행이 일정을 공개하기 전에는 null 이다(화면에는 '—')
     if (live.meetingDate) expect(html).toContain(live.meetingDate)
-    for (const s of [live.asOf.vintage, live.asOf.generatedAt, live.modelVersion, live.llmModel, live.payloadHash.slice(0, 19)]) {
+    // LLM 모형 이름은 규칙 기반으로만 돈 날에는 비어 있다(그날 실행에 따라 다르다)
+    const llmModel = live.llmModel ? [live.llmModel] : []
+    for (const s of [live.asOf.vintage, live.asOf.generatedAt, live.modelVersion, ...llmModel, live.payloadHash.slice(0, 19)]) {
       expect(s.length).toBeGreaterThan(3)
       expect(html).toContain(s)
     }
