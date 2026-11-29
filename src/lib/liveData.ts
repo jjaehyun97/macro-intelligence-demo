@@ -79,7 +79,10 @@ export interface LivePayload {
     weeklyChange: { label: string; deltaPp: number | null }
     signal: SignalLevel
     headline: string
+    /** 기간별 확률을 어떻게 만들었는지. 서버가 주지 않으면 빈 문자열 */
     horizonMethod: string
+    /** 인상·동결·인하를 무엇으로 판정하는지. 서버가 주지 않으면 빈 문자열(예시 문구로 채우지 않는다) */
+    outcomeRule: string
   }
   scenarios: { id: ScenarioId; prob: number; summary: string; ratePath: number[] }[]
   agents: LiveAgent[]
@@ -116,6 +119,7 @@ function indicator(v: unknown): IndicatorReading | null {
   const series = Array.isArray(v.series) ? v.series.filter((x): x is number => num(x, -1e15, 1e15) !== null).slice(-24) : []
   const z = num(v.zscore, -50, 50)
   const asOf = text(v.as_of)
+  const source = (text(v.source) ?? '').trim().slice(0, 60)
   return {
     name,
     value,
@@ -123,6 +127,7 @@ function indicator(v: unknown): IndicatorReading | null {
     series,
     ...(z === null ? {} : { zscore: z }),
     ...(asOf && /^\d{4}(-\d{2}(-\d{2})?|Q[1-4])$/.test(asOf) ? { asOf } : {}),
+    ...(source ? { source } : {}),
   }
 }
 
@@ -294,6 +299,7 @@ export function parseLive(json: unknown): LivePayload | null {
       signal,
       headline,
       horizonMethod: text(t.horizonMethod) ?? '',
+      outcomeRule: text(t.outcomeRule) ?? '',
     },
     scenarios,
     agents,
@@ -319,6 +325,9 @@ export function applyLive(ds: Dataset, live: LivePayload | null): Dataset {
           weeklyChange: { label: live.target.weeklyChange.label, deltaPp: live.target.weeklyChange.deltaPp ?? 0 },
           signal: live.target.signal,
           headline: live.target.headline,
+          // 판정 기준과 기간별 확률의 산출 방법은 서버가 준 문장만 쓴다. 없으면 비워 둔다(예시 문구를 실데이터 옆에 두지 않는다)
+          outcomeRule: live.target.outcomeRule,
+          horizonMethod: live.target.horizonMethod,
         },
   )
   const scenarios: Scenario[] = ds.scenarios.map((s) => {

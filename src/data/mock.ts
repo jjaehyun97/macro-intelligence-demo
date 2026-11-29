@@ -50,6 +50,8 @@ export interface ForecastTarget {
   signal: SignalLevel
   headline: string
   outcomeRule: string
+  /** 실데이터일 때만: 기간별 확률을 어떻게 만들었는지(1M 만 모형 예측, 그 밖은 가정 누적값) */
+  horizonMethod?: string
 }
 
 export const targets: ForecastTarget[] = [
@@ -127,6 +129,8 @@ export interface IndicatorReading {
   series: number[]
   /** 실데이터일 때 이 값의 기준 시점(예: 2026-10, 2026-11-24) */
   asOf?: string
+  /** 실데이터일 때 이 값의 출처 기관 이름(서버가 줄 때만) */
+  source?: string
 }
 
 export interface AgentCard {

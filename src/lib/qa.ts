@@ -18,6 +18,9 @@ export interface Answer {
 
 export const MAX_QUESTION_LENGTH = 200
 
+/** 답변 규칙이 고른 주제. other 는 어느 규칙에도 걸리지 않은 질문(안내 문구) */
+export type Topic = 'invest' | 'ref' | 'loan' | 'fx' | 'news' | 'rate' | 'other'
+
 /** 시뮬레이터 기본값과 같은 예시 대출 조건(한국) */
 export const DEFAULT_LOAN = DEFAULT_KR_LOAN
 
@@ -127,7 +130,8 @@ function makeAnswers(ds: Dataset, lang: Lang) {
     const diff = c.expectedVariableInterest - c.fixed.totalInterest
     const worst = c.rows.reduce((a, r) => (r.variable.totalInterest > a.variable.totalInterest ? r : a))
     const worstScn = ds.scenarios.find((s) => s.id === worst.id)
-    const worstName = (lang === 'ko' ? worstScn?.name : worstScn?.ko) ?? worst.id
+    // 시나리오의 표시 이름(ko 필드는 화면 언어로 옮겨져 있다). 다른 화면과 같은 이름을 쓴다
+    const worstName = worstScn?.ko ?? worst.id
     const amount = ds.currency === 'KRW' && lang === 'ko' ? `${l.principal / 100_000_000}억 원` : m(l.principal)
     return {
       text: pick(lang, {
@@ -390,8 +394,9 @@ function makeAnswers(ds: Dataset, lang: Lang) {
 
   const lower = (s: string) => s.toLowerCase().replace(/\s+/g, '')
   /** 위에서부터 먼저 맞는 규칙을 쓴다. 투자 권유 차단이 항상 첫 번째다. */
-  const rules: { keywords: readonly string[]; answer: () => Answer }[] = [
+  const rules: { topic: Topic; keywords: readonly string[]; answer: () => Answer }[] = [
     {
+      topic: 'invest',
       keywords: [
         '종목', '매수', '매도', '추천', '사야', '팔아', '살까', '팔까', '코인',
         'buy', 'sell', 'recommend', 'whichstock', 'whatstock',
@@ -404,6 +409,7 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       answer: invest,
     },
     {
+      topic: 'ref',
       keywords: [
         '연준', 'fed', 'fomc', '미국', '파월', 'usfed', 'powell', '米frb', '美联储', 'abdfed',
         'amerikaserikat', 'liênbang',
@@ -413,6 +419,7 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       answer: ref,
     },
     {
+      topic: 'loan',
       keywords: [
         '대출', '고정', '변동', '이자', '상환', '주담대',
         'loan', 'mortgage', 'fixed', 'variable', 'refinance',
@@ -425,6 +432,7 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       answer: loan,
     },
     {
+      topic: 'fx',
       keywords: [
         '유가', '환율', '달러', '원화',
         'oil', 'exchangerate', 'fx', 'currency', 'dollar', 'krw',
@@ -438,6 +446,7 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       answer: fx,
     },
     {
+      topic: 'news',
       keywords: [
         '뉴스', '침체', '공포', '교차검증', '기사',
         'news', 'recession', 'headline', 'cross-check',
@@ -450,6 +459,7 @@ function makeAnswers(ds: Dataset, lang: Lang) {
       answer: news,
     },
     {
+      topic: 'rate',
       keywords: [
         '금리', '한국은행', '한은', '금통위', '인하', '인상', '동결',
         'rate', 'bok', 'policyrate', 'baserate', 'hike', 'cut', 'hold',
@@ -473,4 +483,11 @@ export function answerQuestion(question: string, ds: Dataset = baseDataset(), la
   if (q.length === 0) return fallback()
   const rule = rules.find((r) => includesAny(q, r.keywords))
   return rule ? rule.answer() : fallback()
+}
+
+/** answerQuestion 이 이 질문에 쓰는 규칙의 주제(같은 키워드·같은 우선순위) */
+export function questionTopic(question: string, ds: Dataset = baseDataset(), lang: Lang = 'ko'): Topic {
+  const q = normalize(question)
+  if (q.length === 0) return 'other'
+  return makeAnswers(ds, lang).rules.find((r) => includesAny(q, r.keywords))?.topic ?? 'other'
 }

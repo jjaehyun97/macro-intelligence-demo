@@ -381,7 +381,7 @@ function StressCardReal({ title, rows }: { title: string; rows: StressItem[] }) 
           const adverse = adverseZ(r)
           return (
             <div key={r.id} className="stress-row">
-              <span className="small">{r.label} <span className="tiny muted num">{r.period}</span></span>
+              <span className="small">{r.label} <span className="tiny muted num">{[r.period, r.source].filter(Boolean).join(' · ')}</span></span>
               <span className="small num muted">{fmtValue(r.value, r.unit, lang)} · {signed(r.z, 'σ')}</span>
               <Meter value={adverse / 2} color={adverse > 0 ? LEVEL_COLOR.warning : 'var(--line)'} />
             </div>

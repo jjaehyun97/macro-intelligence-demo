@@ -112,10 +112,16 @@ describe('occupation text and tab source', () => {
   })
 
   it('shows occupation advice without the stale percentages only when live data is on', () => {
-    setLive(parseLive(raw))
+    // 통계 묶음(real.sectors)이 없는 날에만 예시 화면이 나온다. 묶음이 있으면 실데이터 화면이 대신한다(RealOccupations.test.tsx)
+    setLive(parseLive({ ...raw, real: { ...(raw.real as Record<string, unknown>), sectors: null } }))
     const liveHtml = renderToString(<App initialTab="occupations" />)
     expect(liveHtml).not.toContain('시나리오(8%)')
     expect(liveHtml).toContain('위기 시나리오에서는 변동성이 크므로')
+    expect(liveHtml).toContain('src-strip mixed')
+    setLive(parseLive(raw))
+    const realHtml = renderToString(<App initialTab="occupations" />)
+    expect(realHtml).toContain('data-testid="real-occupations"')
+    expect(realHtml).not.toContain('위기 시나리오에서는 변동성이 크므로') // 손으로 쓴 조언 문구는 내린다
     setLive(null)
     expect(renderToString(<App initialTab="occupations" />)).toContain('위기 시나리오(8%)에서는') // 예시 모드는 원문 그대로
   })

@@ -314,7 +314,20 @@ export default function App({ initialTab, initialSettings }: { initialTab?: TabI
       </main>
 
       <footer className="app-footer">
-        <span>{t('footer.demo')}</span>
+        {/* 실데이터가 켜져 있으면 "실제 데이터 연동 전 단계"라는 예시용 문구 대신 지금 상태를 적는다 */}
+        <span data-testid="footer-note">
+          {liveOn
+            ? pick(settings.lang, {
+                ko: 'Macro Intelligence · 한국 화면은 실제 수집 데이터와 모형 결과를 씁니다. 가정·기준선·단순 계산은 그 자리에 그렇게 적습니다. 다른 국가는 예시 데이터입니다.',
+                en: 'Macro Intelligence · Korea screens use collected data and model output. Assumptions, baselines and simple calculations are labelled where they appear. Other countries show sample data.',
+                ja: 'Macro Intelligence・韓国の画面は実際の収集データとモデル結果を使います。仮定・ベースライン・単純計算はその場所にそう明記します。他国はサンプルデータです。',
+                zh: 'Macro Intelligence · 韩国页面使用实际采集的数据与模型结果。假设、基准线与简单计算均在相应位置注明。其他国家为示例数据。',
+                tr: 'Macro Intelligence · Kore ekranları toplanan verileri ve model çıktısını kullanır. Varsayımlar, baz çizgiler ve basit hesaplar yerinde belirtilir. Diğer ülkeler örnek veridir.',
+                id: 'Macro Intelligence · Layar Korea memakai data yang dikumpulkan dan hasil model. Asumsi, garis dasar, dan perhitungan sederhana diberi keterangan di tempatnya. Negara lain memakai data contoh.',
+                vi: 'Macro Intelligence · Màn hình Hàn Quốc dùng dữ liệu thu thập thực tế và kết quả mô hình. Giả định, đường cơ sở và phép tính đơn giản được ghi rõ tại chỗ. Các quốc gia khác là dữ liệu ví dụ.',
+              })
+            : t('footer.demo')}
+        </span>
         <span>{t('footer.disclaimer')}</span>
       </footer>
     </SettingsContext.Provider>

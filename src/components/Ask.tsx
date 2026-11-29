@@ -4,6 +4,10 @@ import { pick, type Lang } from '../data/i18n'
 import { askRemote, askSessionId, askUrl, type EvidenceCard, type WebGrounding } from '../lib/askApi'
 import { useLive } from '../lib/liveData'
 import { answerQuestion, MAX_QUESTION_LENGTH } from '../lib/qa'
+import { localAnswersAreReal, realLocalAnswer } from '../lib/realAnswers'
+import { two } from './LiveBrief'
+import { useRealMore } from './RealDashboardParts'
+import { useReal } from './RealTabs'
 import { useData, useSettings } from './Settings'
 import { SectionTitle } from './ui'
 
@@ -131,7 +135,23 @@ function presets(ds: Dataset, lang: Lang): string[] {
   })
 }
 
-function greeting(lang: Lang): Message {
+/**
+ * 첫 인사말. grounded: 한국·실데이터에서 화면 내 답변까지 모두 실데이터 근거일 때(탭 출처가 실데이터일 때와 같은 조건).
+ * 이때는 "미리 준비한 근거 데이터"라고 적지 않는다.
+ */
+function greeting(lang: Lang, grounded = false): Message {
+  if (grounded) {
+    return {
+      id: 0,
+      role: 'bot',
+      text: two(
+        lang,
+        '안녕하세요. 매크로 인텔리전스입니다.\n오른쪽 예시 질문을 누르거나 직접 입력해 보세요. 한국 화면의 답변은 실제 수집 데이터와 모형 결과를 근거로 합니다. 전망 모형이 없는 대상(미국 금리, 환율, 국고채, 코스피)은 통계적 기준선이라고 밝히고 답합니다.',
+        'Welcome to Macro Intelligence.\nClick a sample question on the right or type your own. Answers on the Korea screen are grounded in collected data and model output. Targets without a forecast model (US rate, FX, government bond yield, KOSPI) are answered with a statistical baseline, stated as such.',
+      ),
+      refs: [],
+    }
+  }
   return {
     id: 0,
     role: 'bot',
@@ -154,17 +174,22 @@ export function Ask() {
   const live = useLive()
   // 백엔드 답변은 한국 실데이터·한국어만 지원한다. 그 밖에는 화면 내 답변(예시 데이터)을 쓴다.
   const remoteOn = live !== null && country === 'KR' && lang === 'ko' && askUrl(API_BASE) !== null
+  // 화면 내 답변 가운데 예시 수치를 쓰던 주제(미국 금리·환율·대출 비교·뉴스 교차검증)는 실데이터가 있으면 그것으로 답한다
+  const real = useReal()
+  const more = useRealMore()
+  const grounded = localAnswersAreReal(real, more)
 
-  const [messages, setMessages] = useState<Message[]>(() => [greeting(lang)])
+  const [messages, setMessages] = useState<Message[]>(() => [greeting(lang, grounded)])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [useWeb, setUseWeb] = useState(false)
   const nextId = useRef(1)
   const chatRef = useRef<HTMLDivElement>(null)
 
+  // 언어가 바뀌거나 실데이터가 뒤늦게 도착하면, 아직 대화가 없을 때만 인사말을 바꾼다
   useEffect(() => {
-    setMessages((prev) => (prev.length === 1 && prev[0].id === 0 ? [greeting(lang)] : prev))
-  }, [lang])
+    setMessages((prev) => (prev.length === 1 && prev[0].id === 0 ? [greeting(lang, grounded)] : prev))
+  }, [lang, grounded])
 
   useEffect(() => {
     const el = chatRef.current
@@ -175,11 +200,16 @@ export function Ask() {
     const q = question.trim().slice(0, MAX_QUESTION_LENGTH)
     if (!q || busy) return // busy: 응답을 기다리는 동안 중복 제출을 막는다
     const local = answerQuestion(q, ds, lang)
+    const realLocal = realLocalAnswer(q, ds, lang, real, more, live)
     const userMsg: Message = { id: nextId.current++, role: 'user', text: q, refs: [] }
     const botId = nextId.current++
+    /** 화면 내 답변: 실데이터로 답할 수 있으면 근거 카드를 붙이고, 아니면 기존 답변 */
+    const localMsg: Message = realLocal
+      ? { id: botId, role: 'bot', text: realLocal.text, refs: [], cards: realLocal.cards, asOf: realLocal.asOf }
+      : { id: botId, role: 'bot', text: local.text, refs: local.refs }
     setInput('')
     if (!remoteOn) {
-      setMessages((prev) => [...prev, userMsg, { id: botId, role: 'bot', text: local.text, refs: local.refs }])
+      setMessages((prev) => [...prev, userMsg, localMsg])
       return
     }
     setBusy(true)
@@ -189,7 +219,7 @@ export function Ask() {
         // 백엔드가 실패하면 화면 내 답변으로 대체한다
         const bot: Message = remote
           ? { id: botId, role: 'bot', text: remote.text, refs: [], cards: remote.cards, asOf: remote.asOf, web: remote.web, webNote: remote.web ? undefined : WEB_NOTES[remote.webStatus] }
-          : { id: botId, role: 'bot', text: local.text, refs: local.refs }
+          : localMsg
         setMessages((prev) => prev.map((m) => (m.id === botId ? bot : m)))
       })
       .finally(() => setBusy(false))
@@ -204,7 +234,14 @@ export function Ask() {
     <>
       <SectionTitle
         title={pick(lang, { ko: 'AI 질의응답', en: 'Ask Macro Intelligence AI', ja: 'AI 質疑応答', zh: 'AI 问答', tr: 'YZ Soru-Cevap', id: 'Tanya Jawab AI', vi: 'Hỏi đáp AI' })}
-        desc={pick(lang, {
+        desc={grounded
+          // 실데이터 답변은 뉴스 교차검증 판정을 쓰지 않는다. 실제로 쓰는 근거만 적는다
+          ? two(
+              lang,
+              '질문을 분류한 뒤 그날의 모형 확률, 에이전트 판단, 통계적 기준선, 실제 지표를 근거로 답합니다.',
+              'Classifies your question and answers from the day’s model probabilities, agent assessments, statistical baselines and actual indicators.',
+            )
+          : pick(lang, {
           ko: '질문을 분류한 뒤 그날의 예측·에이전트 판단·교차검증 결과를 근거로 답합니다.',
           en: 'Classifies your question and answers strictly from daily probability forecasts, agent assessments, and cross-validation evidence.',
           ja: '質問を分類した上で、当日の予測・エージェント判断・クロス検証結果を根拠に回答します。',
@@ -255,7 +292,7 @@ export function Ask() {
                               <>
                                 {c.source ? ' · ' : ''}
                                 <a href={c.url} target="_blank" rel="noopener noreferrer">
-                                  원문
+                                  {two(lang, '원문', 'Source')}
                                 </a>
                               </>
                             )}
@@ -264,7 +301,7 @@ export function Ask() {
                       </div>
                     ))}
                     <small className="muted">
-                      실데이터 근거 기반 자동 응답{m.asOf ? ` · ${m.asOf} 기준` : ''} · 투자 권유가 아닙니다.
+                      {two(lang, `실데이터 근거 기반 자동 응답${m.asOf ? ` · ${m.asOf} 기준` : ''} · 투자 권유가 아닙니다.`, `Automatic answer grounded in live data${m.asOf ? ` · as of ${m.asOf}` : ''} · not investment advice.`)}
                     </small>
                   </div>
                 )}
@@ -312,6 +349,17 @@ export function Ask() {
               ))}
             </div>
           </div>
+          {grounded ? (
+          <div className="card" data-testid="ask-how">
+            <h3>{two(lang, '이 화면의 답변 순서', 'How answers are produced here')}</h3>
+            <ol className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>{two(lang, `질문을 ${MAX_QUESTION_LENGTH}자로 자르고 키워드 규칙으로 주제를 고릅니다. 투자 권유 요청은 다른 주제보다 먼저 걸러 거절합니다.`, `The question is cut to ${MAX_QUESTION_LENGTH} characters and matched to a topic by keyword rules. Requests for investment advice are filtered first and declined.`)}</li>
+              <li>{two(lang, '서버에 연결된 한국어 화면에서는 서버가 저장된 최신 예측과 근거 문서로 답합니다. 답변 본문에 LLM 을 쓰지 않습니다.', 'On the Korean screen with a server connection, the server answers from the latest stored forecast and source documents. No LLM writes the answer text.')}</li>
+              <li>{two(lang, '서버를 쓸 수 없으면 화면 안에서 답합니다: 한국은행 금리는 모형의 다음 회의 확률과 에이전트의 실제 판단, 미국 금리·환율·국고채·코스피는 통계적 기준선, 대출 비교는 가정 경로로 하는 단순 계산, 뉴스·경기 질문은 실제 지표의 스트레스 점수.', 'Without the server, answers are produced on the page: the BOK rate from the model’s next-meeting probabilities and the agents’ actual assessments; the US rate, FX, government bond yield and KOSPI from statistical baselines; loan comparisons as a simple calculation on assumed paths; news and economy questions from stress scores of actual indicators.')}</li>
+              <li>{two(lang, '수치가 든 답변에는 근거 카드를 붙이고 카드에 출처와 기준 시점을 적습니다. 주제에 없는 질문에는 답할 수 있는 주제만 안내합니다.', 'Answers with figures carry evidence cards showing sources and reference dates. Questions outside the topics get a list of what can be answered.')}</li>
+            </ol>
+          </div>
+          ) : (
           <div className="card">
             <h3>{pick(lang, { ko: '정식 버전의 답변 순서', en: 'Production Answer Pipeline', ja: '正式版の回答プロセス', zh: '正式版回答流程', tr: 'Tam Sürüm Yanıt Süreci', id: 'Alur Jawaban Versi Penuh', vi: 'Quy trình trả lời của bản chính thức' })}</h3>
             <ol className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
@@ -372,6 +420,7 @@ export function Ask() {
               </li>
             </ol>
           </div>
+          )}
         </div>
       </div>
     </>

@@ -22,6 +22,7 @@ function payload(): Record<string, any> {
           '12M': { up: 86, hold: 7, down: 7 },
         },
         horizonMethod: '가정',
+        outcomeRule: '회의 전날과 다음 날의 기준금리 값을 비교',
         confidence: 0.85,
         weeklyChange: { label: '동결', deltaPp: null },
         signal: 'watch',
@@ -138,6 +139,29 @@ describe('applyLive', () => {
     expect(ds.briefing.paragraphs[0]).toBe('다음 회의 동결 확률 56%')
     expect(ds.occupations).toBe(base.occupations)
     expect(base.getTarget('BOK').horizons).not.toEqual(bok.horizons)
+  })
+
+  it('판정 기준과 기간별 확률의 산출 방법은 서버 문장으로 바꾸고, 없으면 예시 문구를 남기지 않는다', () => {
+    const bok = applyLive(base, live).getTarget('BOK')
+    expect(bok.outcomeRule).toBe('회의 전날과 다음 날의 기준금리 값을 비교')
+    expect(bok.horizonMethod).toBe('가정')
+    expect(bok.outcomeRule).not.toBe(base.getTarget('BOK').outcomeRule)
+    const raw = payload()
+    delete raw.targets[0].outcomeRule
+    delete raw.targets[0].horizonMethod
+    const bare = applyLive(base, parseLive(raw)!).getTarget('BOK')
+    expect(bare.outcomeRule).toBe('') // 손으로 쓴 예시 문구를 실데이터 옆에 두지 않는다
+    expect(bare.horizonMethod).toBe('')
+  })
+
+  it('지표의 출처 기관은 서버가 줄 때만 싣는다', () => {
+    const raw = payload()
+    raw.agents[0].indicators[0].source = '한국은행 ECOS'
+    raw.agents[1].indicators[0].source = 7
+    const parsed = parseLive(raw)!
+    expect(parsed.agents[0].indicators[0].source).toBe('한국은행 ECOS')
+    expect(parsed.agents[1].indicators[0]).not.toHaveProperty('source')
+    expect(parsed.agents[2].indicators[0]).not.toHaveProperty('source')
   })
 
   it('does not touch other countries', () => {

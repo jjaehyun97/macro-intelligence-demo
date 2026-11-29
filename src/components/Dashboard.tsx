@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { pick } from '../data/i18n'
 import { HORIZONS, type Horizon, type TargetId } from '../data/mock'
+import { scenarioProbText, type BaselineId } from '../lib/liveTargets'
 import { formatPct, formatPp } from '../lib/format'
 import { dominantKey, HorizonColumns, OutcomeLegend, ProbabilityGauge } from './charts'
 import { useData, useSettings } from './Settings'
-import { LiveBrief } from './LiveBrief'
+import { LiveBrief, two } from './LiveBrief'
+import { BaselineCompare, BaselinePanel, LearningCard, RealTargetGrid, useRealMore } from './RealDashboardParts'
+import { useReal } from './RealTabs'
 import { DIRECTION_COLOR, DirectionBadge, LevelBadge, Meter, SectionTitle, Segmented, type TabId } from './ui'
 
 interface Props {
@@ -21,7 +25,28 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
   const { agents, alerts, briefing, getTarget, scenarios, targets, labels } = useData()
   const domName = labels.cb
   const rateTitle = `${labels.cb} ${labels.rateName}`
-  const target = getTarget(targetId)
+  // 실데이터의 기준선(real.targets)이 오면 한국은행 외 대상은 예시 대신 그 기준선으로 그린다
+  const more = useRealMore()
+  const real = more.targets
+  /** 한국·실데이터인가. 이때 한국은행 대상과 시나리오 확률은 예시가 아니라 모형 결과다(기준선 묶음이 없는 날에도) */
+  const liveKr = useReal() !== null
+  /** App 의 targetId 에 없는 기준선 대상(국고채 3년, 코스피)을 골랐을 때 */
+  const [extra, setExtra] = useState<BaselineId | null>(null)
+  const selectedId: BaselineId = real ? extra ?? targetId : targetId
+  const baseline = real && selectedId !== 'BOK' ? real.targets.find((b) => b.id === selectedId) ?? null : null
+  const bokBaseline = real?.targets.find((b) => b.id === 'BOK') ?? null
+  const selectTarget = (id: BaselineId) => {
+    if (id === 'BOK' || id === 'FED' || id === 'USDKRW') {
+      setExtra(null)
+      onTargetChange(id)
+    } else {
+      setExtra(id)
+    }
+  }
+  /** 시나리오 이름은 서버의 시나리오 정의가 오면 그 이름을 쓴다(시나리오 탭과 같은 이름) */
+  const scnKo = (id: string, fallback: string) => more.scenarios?.scenarios.find((x) => x.id === id)?.ko ?? fallback
+  // 실데이터에서 전망 모형이 있는 대상은 한국은행 기준금리뿐이다(예시 대상의 수치를 섞지 않는다)
+  const target = getTarget(real ? 'BOK' : targetId)
   const probs = target.horizons[horizon]
 
   const ui = pick(lang, {
@@ -184,7 +209,21 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
   return (
     <>
       <LiveBrief onNavigate={onNavigate} />
-      <SectionTitle title={ui.targetTitle} desc={ui.targetDesc} />
+      <SectionTitle
+        title={ui.targetTitle}
+        desc={real
+          ? two(lang, '한국은행 기준금리는 전망 모형의 확률이고, 그 밖의 대상은 통계적 기준선(과거에 실제로 나타난 비율)입니다. 대상을 고르면 아래가 바뀝니다.', 'The Bank of Korea rate shows forecast-model probabilities; the other targets show statistical baselines (shares actually observed in the past). Select a target to update the panels below.')
+          : ui.targetDesc}
+      />
+      {real ? (
+        <RealTargetGrid
+          model={target}
+          modelRef={bokBaseline ? { period: bokBaseline.period, source: bokBaseline.source } : null}
+          baselines={real.targets.filter((b) => b.id !== 'BOK')}
+          selected={baseline ? baseline.id : 'BOK'}
+          onSelect={selectTarget}
+        />
+      ) : (
       <div className="grid grid-3">
         {targets.map((t) => {
           const p = t.horizons['3M']
@@ -209,7 +248,11 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
           )
         })}
       </div>
+      )}
 
+      {real && baseline ? (
+        <BaselinePanel target={baseline} meta={real} horizon={horizon} onHorizonChange={onHorizonChange} />
+      ) : (
       <div className="grid grid-wide">
         <div className="card">
           <div className="card-head">
@@ -221,11 +264,22 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
           </div>
           <ProbabilityGauge probs={probs} labels={target.shortLabels} />
           <OutcomeLegend probs={probs} labels={target.labels} />
+          {liveKr && target.horizonMethod && (
+            <p className="note" data-testid="horizon-method">
+              {two(lang, target.horizonMethod, 'Only 1M is the model’s forecast for the next meeting. 3M, 6M and 12M are cumulative values that assume the same probabilities repeat independently at every meeting.')}
+            </p>
+          )}
           <hr className="divider" />
           <div className="grid grid-3">
             <div className="kpi">
-              <span className="label">{ui.confidence}</span>
+              {/* 실데이터의 이 값은 예측이 맞을 확률이 아니라 신호 품질(signal_quality)이다. 이름과 뜻을 그대로 적는다 */}
+              <span className="label">{liveKr ? two(lang, '신호 품질', 'Signal quality') : ui.confidence}</span>
               <span className="value">{formatPct(target.confidence)}</span>
+              {liveKr && (
+                <span className="tiny muted" data-testid="signal-quality-note">
+                  {two(lang, '판단을 낸(보류하지 않은) 에이전트의 가중치 비중입니다. 예측이 맞을 확률이 아닙니다.', 'Share of agent weight that produced a signal (did not abstain). Not the chance the forecast is right.')}
+                </span>
+              )}
             </div>
             <div className="kpi">
               <span className="label">{`${target.weeklyChange.label} (${ui.w1})`}</span>
@@ -241,6 +295,11 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
           <p className="small muted" style={{ marginTop: 12 }}>
             {target.headline}
           </p>
+          {liveKr && bokBaseline && (
+            <p className="tiny muted num" style={{ marginTop: 6 }} data-testid="model-current-ref">
+              {two(lang, '현재 값', 'Current')} {bokBaseline.current} · {bokBaseline.period} · {bokBaseline.source}
+            </p>
+          )}
         </div>
 
         <div className="card">
@@ -252,9 +311,12 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
           </div>
           <HorizonColumns horizons={target.horizons} active={horizon} />
           <OutcomeLegend labels={target.labels} />
-          <p className="note">{`${ui.rulePrefix} ${target.outcomeRule}`}</p>
+          {target.outcomeRule && <p className="note" data-testid="outcome-rule">{`${ui.rulePrefix} ${target.outcomeRule}`}</p>}
+          {liveKr && target.horizonMethod && lang === 'ko' && <p className="note">{target.horizonMethod}</p>}
         </div>
       </div>
+      )}
+      {real && !baseline && bokBaseline && <BaselineCompare baseline={bokBaseline} model={target} horizon={horizon} />}
 
       <SectionTitle title={ui.axesTitle} desc={ui.axesDesc} />
       <div className="grid grid-6">
@@ -283,6 +345,12 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
             </span>
           </h3>
           <div className="stack-col">
+            {/* 실데이터에서는 조건에 걸린 경보가 없는 날이 있다. 빈 카드로 두지 않고 없다고 적는다 */}
+            {alerts.length === 0 && (
+              <p className="small muted" data-testid="alerts-empty">
+                {two(lang, '지금 조건에 걸린 조기경보가 없습니다.', 'No early-warning alert is triggered right now.')}
+              </p>
+            )}
             {alerts.map((al) => (
               <div key={al.title} className={`alert ${al.level}`}>
                 <span className="row between">
@@ -310,25 +378,28 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
                 <p key={p}>{p}</p>
               ))}
             </div>
-            <div className="row" style={{ marginTop: 12 }}>
-              <span className="tiny muted">{ui.riskFactors}</span>
-              {briefing.risks.map((r) => (
-                <span key={r} className="badge watch">
-                  {r}
-                </span>
-              ))}
-            </div>
+            {briefing.risks.length > 0 && (
+              <div className="row" style={{ marginTop: 12 }}>
+                <span className="tiny muted">{ui.riskFactors}</span>
+                {briefing.risks.map((r) => (
+                  <span key={r} className="badge watch">
+                    {r}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <button type="button" className="card clickable" onClick={() => onNavigate('scenarios')}>
             <span className="row between" style={{ marginBottom: 10 }}>
-              <strong>{ui.scnProbTitle}</strong>
+              {/* 실데이터의 시나리오 확률은 3개월 확률이 아니다(다음 회의 확률 × (1 − 금융 불안 확률)). '3M' 표기를 쓰지 않는다 */}
+              <strong>{liveKr ? two(lang, '시나리오 확률', 'Scenario probabilities') : ui.scnProbTitle}</strong>
               <span className="tiny muted">{ui.more}</span>
             </span>
             <span className="stack-col">
               {scenarios.map((s) => (
                 <span key={s.id} className="hbar">
-                  <span>{lang === 'ko' ? s.ko : `${s.name} · ${s.ko}`}</span>
+                  <span>{lang === 'ko' ? scnKo(s.id, s.ko) : `${s.name} · ${scnKo(s.id, s.ko)}`}</span>
                   <span className="num" style={{ textAlign: 'right' }}>
                     {s.prob}%
                   </span>
@@ -338,9 +409,15 @@ export function Dashboard({ targetId, horizon, onTargetChange, onHorizonChange, 
                 </span>
               ))}
             </span>
+            {liveKr && (
+              <span className="tiny muted" style={{ display: 'block', marginTop: 10, textAlign: 'left' }} data-testid="dash-scenario-method">
+                {scenarioProbText(more.scenarios?.crisisRule ?? null, lang === 'ko')}
+              </span>
+            )}
           </button>
         </div>
       </div>
+      {more.learning && <LearningCard learning={more.learning} />}
     </>
   )
 }

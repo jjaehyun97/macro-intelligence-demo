@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react'
 import { pick } from '../data/i18n'
 import { compareLoanScenarios } from '../lib/finance'
 import { formatMoney, formatPct, formatSignedMoney } from '../lib/format'
+import { realLoanRate, scenarioProbText, withRealPaths, type RealScenarios, type ValuePoint } from '../lib/liveTargets'
+import { two } from './LiveBrief'
+import { useRealMore } from './RealDashboardParts'
+import { useReal } from './RealTabs'
 import { useData, useSettings } from './Settings'
 import { SectionTitle } from './ui'
 
@@ -56,11 +60,86 @@ export function NumberField({ label, value, min, max, step, display, onChange }:
   )
 }
 
+/** 실제 값에서 가져온 계산의 출발점: 현재 기준금리와 시나리오 가정 경로, 대출 금리 통계(없으면 null) */
+export interface SimBasis {
+  scenarios: RealScenarios
+  loanRate: (ValuePoint & { name: string }) | null
+}
+
+/**
+ * real.scenarios 가 오면 금리 경로를 정의된 가정 경로로, 금리 칸의 시작값을 실제 대출 금리 통계로 바꾼다.
+ * 계산 자체는 사용자가 넣은 값으로 하는 단순 계산이다.
+ */
 export function Simulator() {
-  const ds = useData()
-  const { scenarios, loan, currency, labels, isBase } = ds
+  const real = useReal()
+  const more = useRealMore()
+  const basis: SimBasis | null = more.scenarios ? { scenarios: more.scenarios, loanRate: realLoanRate(real, more.transmission) } : null
+  // 시작값이 바뀌면(실데이터 도착, 새 통계 발표) 입력 칸을 그 값으로 다시 시작한다
+  const key = basis ? `real:${basis.scenarios.currentRate.value}:${basis.loanRate?.value ?? 'none'}` : 'sample'
+  return <SimulatorForm key={key} basis={basis} />
+}
+
+function BasisCard({ basis, probOf }: { basis: SimBasis; probOf: (id: string) => number | null }) {
   const { lang } = useSettings()
-  
+  const cur = basis.scenarios.currentRate
+  const lr = basis.loanRate
+  return (
+    <div className="card section-gap" data-testid="sim-real-basis">
+      <h3>{two(lang, '계산의 출발점 (실제 값과 가정)', 'Starting points (actual values and assumptions)')}</h3>
+      <ul>
+        <li>
+          {two(
+            lang,
+            `현재 기준금리 ${cur.value.toFixed(2)}% (${cur.period} · ${cur.source}). 모든 금리 경로가 이 값에서 출발합니다.`,
+            `Current policy rate ${cur.value.toFixed(2)}% (${cur.period} · ${cur.source}). Every rate path starts from this value.`,
+          )}
+        </li>
+        <li data-testid="sim-loan-rate">
+          {lr
+            ? two(
+                lang,
+                `변동·고정 금리 칸의 시작값: ${lr.name} ${lr.value.toFixed(2)}% (${lr.period} · ${lr.source}). 고정과 변동을 나눈 통계는 수집하지 않아 두 칸 모두 이 값으로 시작합니다. 실제로 적용받는 금리로 바꿔 넣으세요.`,
+                `Starting value for both rate fields: ${lr.name} ${lr.value.toFixed(2)}% (${lr.period} · ${lr.source}). No separate fixed/variable statistics are collected, so both fields start here. Replace them with the rates you are actually offered.`,
+              )
+            : two(
+                lang,
+                '대출 금리 통계를 받지 못해 금리 칸은 입력 예시값으로 시작합니다. 실제로 적용받는 금리로 바꿔 넣으세요.',
+                'No lending rate statistic is available, so the rate fields start from sample inputs. Replace them with the rates you are actually offered.',
+              )}
+        </li>
+        <li>
+          {two(lang, '금리 경로는 시나리오마다 미리 정해 둔 가정이며 예측이 아닙니다.', 'Rate paths are predefined assumptions per scenario, not forecasts.')}{' '}
+          <span data-testid="sim-prob-method">{scenarioProbText(basis.scenarios.crisisRule, lang === 'ko')}</span>
+          <ul>
+            {basis.scenarios.scenarios.map((s) => {
+              const prob = probOf(s.id)
+              return <li key={s.id}>{`${two(lang, s.ko, s.name)}${prob === null ? '' : ` ${prob}%`}: ${s.assumption}`}</li>
+            })}
+          </ul>
+        </li>
+        <li data-testid="sim-expected-note">
+          {two(
+            lang,
+            "아래 '기대 이자'와 '변동금리가 유리한 시나리오 확률'은 위 시나리오 확률(다음 회의 확률로 만든 값)을 12개월 가정 경로에 곱한 단순 계산입니다. 12개월 동안의 금리 전망으로 낸 기대값이 아닙니다.",
+            'The “expected interest” and “probability variable rate wins” below are simple calculations that weight the 12-month assumed paths by the scenario probabilities above (built from next-meeting probabilities). They are not expectations from a 12-month rate forecast.',
+          )}
+        </li>
+        <li>{two(lang, '대출 잔액, 잔여 기간, 예금 잔액은 입력 예시값입니다. 본인 조건으로 바꾸면 그 값으로만 계산합니다.', 'Loan balance, remaining term and deposit balance are sample inputs. Change them and the calculation uses only your values.')}</li>
+      </ul>
+    </div>
+  )
+}
+
+function SimulatorForm({ basis }: { basis: SimBasis | null }) {
+  const ds = useData()
+  const { currency, labels, isBase } = ds
+  const { lang } = useSettings()
+  const realScenarios = basis?.scenarios ?? null
+  const scenarios = useMemo(() => (realScenarios ? withRealPaths(ds.scenarios, realScenarios) : ds.scenarios), [realScenarios, ds.scenarios])
+  const loan = basis?.loanRate ? { ...ds.loan, variableRatePct: basis.loanRate.value, fixedRatePct: basis.loanRate.value } : ds.loan
+  /** 실제 통계(소수 둘째 자리)로 시작할 때는 0.01 단위로 고칠 수 있게 한다 */
+  const rateStep = basis ? 0.01 : 0.05
+
   const money = (v: number) => formatMoney(v, currency, lang)
   const signedMoney = (v: number) => formatSignedMoney(v, currency, lang)
   const amountStep = Math.max(1, Math.round(loan.principal / 60))
@@ -86,7 +165,10 @@ export function Simulator() {
     [principal, years, variableRate, fixedRate, deposit, scenarios],
   )
 
-  const nameOf = (id: string) => scenarios.find((s) => s.id === id)?.ko ?? id
+  const nameOf = (id: string) => {
+    const r = realScenarios?.scenarios.find((s) => s.id === id)
+    return r ? two(lang, r.ko, r.name) : scenarios.find((s) => s.id === id)?.ko ?? id
+  }
   const diff = result.expectedVariableInterest - result.fixed.totalInterest
   const worst = result.rows.reduce((a, r) => (r.variable.totalInterest > a.variable.totalInterest ? r : a))
   const rateTitle = isBase
@@ -115,7 +197,8 @@ export function Simulator() {
           vi: `Tính toán thay đổi lãi vay và lãi tiền gửi trong 12 tháng theo từng kịch bản ${rateTitle}.${isBase ? '' : ` Đơn vị tiền tệ: ${currency}`}`,
         })}
         right={
-          <span className="badge ok">
+          // 320px 화면에서 한 줄로는 화면 밖으로 나가므로 줄바꿈을 허용한다
+          <span className="badge ok" style={{ whiteSpace: 'normal' }}>
             {pick(lang, {
               ko: '단순 산술 계산기 (금융상품 중개·추천 아님) · 브라우저 로컬 연산',
               en: 'Deterministic calculator · Calculated locally in browser',
@@ -128,6 +211,7 @@ export function Simulator() {
           </span>
         }
       />
+      {basis && <BasisCard basis={basis} probOf={(id) => scenarios.find((s) => s.id === id)?.prob ?? null} />}
       <div className="grid grid-wide">
         <div className="card">
           <h3>{pick(lang, { ko: '내 조건', en: 'Your Conditions', ja: '試算条件', zh: '我的条件', tr: 'Koşullarınız', id: 'Kondisi Saya', vi: 'Điều kiện của tôi' })}</h3>
@@ -179,7 +263,7 @@ export function Simulator() {
               value={variableRate}
               min={0}
               max={rateMax}
-              step={0.05}
+              step={rateStep}
               display={`${variableRate.toFixed(2)}%`}
               onChange={setVariableRate}
             />
@@ -196,7 +280,7 @@ export function Simulator() {
               value={fixedRate}
               min={0}
               max={rateMax}
-              step={0.05}
+              step={rateStep}
               display={`${fixedRate.toFixed(2)}%`}
               onChange={setFixedRate}
             />
@@ -326,7 +410,8 @@ export function Simulator() {
           <div className="card">
             <h3>{pick(lang, { ko: '시나리오별 결과', en: 'Results by Scenario', ja: 'シナリオ別の結果', zh: '各情景结果', tr: 'Senaryolara Göre Sonuçlar', id: 'Hasil per Skenario', vi: 'Kết quả theo kịch bản' })}</h3>
             <div className="table-wrap">
-              <table>
+              {/* 금액 칸 다섯 개가 좁은 오른쪽 단에 들어가도록 칸 여백을 줄인다(1280px 에서 마지막 칸이 가로 스크롤 뒤로 숨던 것) */}
+              <table className="compact" data-testid="sim-results">
                 <thead>
                   <tr>
                     <th>{pick(lang, { ko: '시나리오', en: 'Scenario', ja: 'シナリオ', zh: '情景', tr: 'Senaryo', id: 'Skenario', vi: 'Kịch bản' })}</th>

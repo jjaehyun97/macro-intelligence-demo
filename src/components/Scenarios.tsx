@@ -1,10 +1,18 @@
 import { Fragment } from 'react'
 import { pick } from '../data/i18n'
 import { RatePathChart } from './charts'
+import { useRealMore } from './RealDashboardParts'
+import { RealScenarios } from './RealScenarioParts'
 import { useData, useSettings } from './Settings'
 import { DirectionBadge, MoveMark, SectionTitle } from './ui'
 
+/** 가정 경로와 과거 집계(real.scenarios)가 오면 실데이터 화면, 없으면 기존 예시 화면 */
 export function Scenarios() {
+  const { scenarios, transmission } = useRealMore()
+  return scenarios ? <RealScenarios real={scenarios} transmission={transmission} /> : <ScenariosSample />
+}
+
+function ScenariosSample() {
   const { lang } = useSettings()
   const { scenarios, assetImpacts, transmissionChains, labels } = useData()
   const activeScenarios = scenarios

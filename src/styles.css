@@ -106,6 +106,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 
 /* Layout */
 .main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 48px; display: grid; gap: 18px; }
+/* 탭 내용은 화면 폭 안에서 줄어들어야 한다. 이 줄이 없으면 넓은 표가 든 탭이 좁은 화면에서 페이지 전체를 가로로 밀어낸다 */
+.main > * { min-width: 0; }
 .section-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
 .section-title h2 { margin: 0; font-size: 17px; }
 .section-title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
@@ -246,6 +248,8 @@ th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.center, th.center { text-align: center; }
 tr.highlight td { background: #7c9cff12; }
+/* 좁은 단에 칸이 많은 표: 칸 사이 여백을 줄인다 */
+table.compact th, table.compact td { padding-left: 6px; padding-right: 6px; }
 
 /* Forms */
 .field { display: grid; gap: 6px; }

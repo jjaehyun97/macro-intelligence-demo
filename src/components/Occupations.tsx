@@ -4,6 +4,8 @@ import type { ScenarioId } from '../data/mock'
 import type { Occupation } from '../data/policy'
 import { useLive } from '../lib/liveData'
 import { expectedImpact, impactLabel, type ImpactLabel } from '../lib/policy'
+import { RealOccupations } from './RealOccupations'
+import { useReal } from './RealTabs'
 import { useData, useSettings } from './Settings'
 import { SectionTitle, Segmented } from './ui'
 
@@ -44,7 +46,18 @@ function ScoreBar({ score }: { score: number }) {
   )
 }
 
+/**
+ * real 묶음에 산업·직업 통계(sectors)가 있으면 통계 기반 화면을, 없으면 예시 화면을 그린다.
+ * sectors 는 lib/liveReal.ts 의 parseReal 이 lib/liveSectors.ts 의 parseSectors 로 채운다.
+ */
 export function Occupations() {
+  const live = useLive()
+  const sectors = useReal()?.sectors ?? null
+  if (!live || !sectors) return <OccupationsSample />
+  return <RealOccupations sectors={sectors} probs={live.target.horizons['1M']} meetingDate={live.meetingDate} />
+}
+
+function OccupationsSample() {
   const [view, setView] = useState<View>('expected')
   const liveOn = useLive() !== null && useSettings().country === 'KR'
   const clean = (t: string) => (liveOn ? dropStalePct(t) : t)

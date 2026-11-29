@@ -1,10 +1,14 @@
 /**
  * 실데이터 묶음의 `real` 블록: 세계 현황, 자산시장, 가계, 경기 스트레스, 정책 진단.
+ * 여기에 직업군·산업 통계(liveSectors.ts)와 기준선·전파 경로·가정 경로·학습 현황(liveTargets.ts)을 합쳐 한 묶음(LiveReal)으로 내보낸다.
  *
  * 서버가 수집 지표로 계산해 준 값이다(macro/realviews.py, macro/diagnosis.py).
  * 서버 값도 신뢰하지 않는다. 형식·범위를 검사하고, 부분이 잘못되면 그 부분만 null 로 둔다(그 탭은 예시로 남는다).
  */
 import { safeUrl } from './liveExtras'
+// 두 모듈은 이 파일에서 타입만 가져가므로(import type) 실행 시 순환 참조가 없다
+import { parseSectors, type RealSectors } from './liveSectors'
+import { EMPTY_MORE, parseRealMore, type RealMore } from './liveTargets'
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -259,6 +263,8 @@ export interface StressItem {
   value: number
   unit: string
   period: string
+  /** 출처 기관 이름. 서버가 주지 않으면 빈 문자열 */
+  source: string
   z: number
   badWhen: 'high' | 'low'
   weight: number
@@ -278,7 +284,7 @@ function stressRows(v: unknown): StressItem[] {
     const [id, label, value, per, z, weight] = [str(r.id, 40), str(r.label, 60), num(r.value), period(r.period), num(r.z), num(r.weight)]
     const badWhen = oneOf(r.badWhen, ['high', 'low'] as const)
     if (id && label && value !== null && per && z !== null && weight !== null && weight > 0 && weight <= 1 && badWhen) {
-      out.push({ id, label, value, period: per, z, weight, badWhen, unit: str(r.unit, 20) ?? '' })
+      out.push({ id, label, value, period: per, z, weight, badWhen, unit: str(r.unit, 20) ?? '', source: str(r.source, 60) ?? '' })
     }
   }
   return out
@@ -389,17 +395,28 @@ function diagnosis(v: unknown): RealDiagnosis | null {
   }
 }
 
-export interface LiveReal {
+/** real 묶음 전체. 블록마다 따로 검사하므로 각각 null 일 수 있다(그 블록을 쓰는 화면만 예시로 남는다) */
+export interface LiveReal extends RealMore {
   world: RealWorld | null
   markets: RealMarkets | null
   household: RealHousehold | null
   stress: RealStress | null
   diagnosis: RealDiagnosis | null
+  /** 직업군·산업별 발표 통계와 금리 가정별 단순 계산(직업군 탭) */
+  sectors: RealSectors | null
 }
 
-export const EMPTY_REAL: LiveReal = { world: null, markets: null, household: null, stress: null, diagnosis: null }
+export const EMPTY_REAL: LiveReal = { ...EMPTY_MORE, world: null, markets: null, household: null, stress: null, diagnosis: null, sectors: null }
 
 export function parseReal(v: unknown): LiveReal {
   if (!isObj(v)) return EMPTY_REAL
-  return { world: world(v.world), markets: markets(v.markets), household: household(v.household), stress: stress(v.stress), diagnosis: diagnosis(v.diagnosis) }
+  return {
+    ...parseRealMore(v), // targets, transmission, scenarios, learning
+    world: world(v.world),
+    markets: markets(v.markets),
+    household: household(v.household),
+    stress: stress(v.stress),
+    diagnosis: diagnosis(v.diagnosis),
+    sectors: parseSectors(v.sectors),
+  }
 }
